@@ -5,7 +5,9 @@ import { SCREEN_H, SCREEN_W } from '../../engine/constants';
 import { ACTIONS, rebindKey, type Action } from '../../engine/input';
 import { audio } from '../../engine/audio';
 import { Game, type Scene } from './scene';
-import type { Assist } from '../../engine/save';
+import { SLOTS, type Assist } from '../../engine/save';
+import { slotLine } from '../progress';
+import { nightCards } from '../cards';
 import { SONGS } from '../music';
 import { MANUAL_PAGES, pagesFound } from '../manual';
 import { KIDS, KID_ORDER, type KidId } from '../squad';
@@ -35,24 +37,53 @@ const SAFE_BOTTOM = SAFE.y + SAFE.h;
 const FOOTER_Y = SAFE_BOTTOM - 8;
 
 export class TitleScene implements Scene {
+  playtime = false;
   private t = 0;
   private storm = new Storm(6, 12);
   private menu: Menu;
   private showMenu = false;
+  /** Picking a slot to play, or one to erase (#75). */
+  private erasing = false;
   constructor(private game: Game) {
-    const hasSave = game.save.data.nightsCleared.length > 0 || game.save.data.pages.length > 0;
-    this.menu = new Menu(hasSave ? ['CONTINUE', 'NEW GAME', 'OPTIONS'] : ['NEW GAME', 'OPTIONS'], (i) => {
-      const item = this.menu.items[i].label;
-      if (item === 'CONTINUE') game.replace(new HubScene(game));
-      else if (item === 'NEW GAME') {
-        if (hasSave) game.push(new ConfirmScene(game, 'ERASE SAVE AND START OVER?', () => {
-          game.save.reset();
-          game.save.save();
-          game.replace(new HubScene(game));
-        }));
-        else game.replace(new HubScene(game));
-      } else game.push(new OptionsScene(game));
+    this.menu = new Menu([], (i) => this.pick(i));
+    this.refresh();
+  }
+  /** The slot rows, each with its summary; then erase and options. */
+  private refresh(): void {
+    const save = this.game.save;
+    const slots = Array.from({ length: SLOTS }, (_, i) => {
+      const d = save.peek(i + 1);
+      return { label: `SLOT ${i + 1}`, value: slotLine(d), disabled: this.erasing && !d };
     });
+    const any = slots.some((s) => s.value !== slotLine(null));
+    this.menu.setItems(this.erasing ? [...slots, { label: 'BACK' }] : [...slots, { label: 'ERASE A SLOT', disabled: !any }, { label: 'OPTIONS' }]);
+    if (!this.erasing) this.menu.index = Math.max(0, save.slot - 1);
+  }
+  private pick(i: number): void {
+    const game = this.game;
+    const label = this.menu.items[i].label;
+    if (i < SLOTS) {
+      const slot = i + 1;
+      if (this.erasing)
+        game.push(new ConfirmScene(game, `ERASE SLOT ${slot}?`, () => {
+          game.save.erase(slot);
+          this.erasing = false;
+          this.refresh();
+        }));
+      else {
+        // an empty slot starts a new game there; a used one carries on
+        game.save.useSlot(slot);
+        game.save.save();
+        game.replace(new HubScene(game));
+      }
+    } else if (label === 'ERASE A SLOT') {
+      this.erasing = true;
+      this.refresh();
+      this.menu.index = this.menu.items.findIndex((it) => !it.disabled);
+    } else if (label === 'BACK') {
+      this.erasing = false;
+      this.refresh();
+    } else game.push(new OptionsScene(game));
   }
   enter(): void {
     audio.playSong(SONGS.title);
@@ -114,9 +145,10 @@ export class TitleScene implements Scene {
     if (!this.showMenu) {
       if (Math.floor(this.t * 2) % 2 === 0) write(r, 'display', 'PRESS START', SCREEN_W / 2, 132, { align: 'center' });
     } else {
-      const box = centred(120, this.menu.height() + 16, { x: 0, y: 118, w: SCREEN_W, h: this.menu.height() + 16 });
-      panel(r, box);
-      this.menu.draw(r, SCREEN_W / 2, box.y + 8, { align: 'center' });
+      const box = { x: SAFE.x, y: 104, w: SAFE.w, h: this.menu.height() + 16 };
+      const inner = panel(r, box);
+      if (this.erasing) write(r, 'alert', 'ERASE WHICH SLOT?', SCREEN_W / 2, box.y - 12, { align: 'center' });
+      this.menu.draw(r, inner.x, inner.y, { valueX: 72 });
     }
     // credit on a black band over the lower half of the ground, inside the safe area
     r.rect(0, FOOTER_Y - 4, SCREEN_W, SCREEN_H - FOOTER_Y + 4, 'black');
@@ -165,7 +197,8 @@ export class HubScene implements Scene {
     const cleared = this.game.save.data.nightsCleared;
     const allClear = NIGHTS.every((n) => cleared.includes(n.number));
     this.nightMenu.setItems([
-      ...NIGHTS.map((n) => ({ label: `NIGHT ${n.number}  ${n.short}`, value: cleared.includes(n.number) ? '*' : '' })),
+      // each night's best rank (#75); a night cleared before ranks existed shows a star
+      ...NIGHTS.map((n) => ({ label: `NIGHT ${n.number}  ${n.short}`, value: this.game.save.data.results[n.id]?.rank ?? (cleared.includes(n.number) ? '*' : '') })),
       allClear ? { label: 'MIDNIGHT: THE PORTAL', value: this.game.save.data.gameComplete ? '*' : '' } : { label: '??? (CLEAR ALL NIGHTS)', disabled: true },
       { label: 'BACK' },
     ]);
@@ -233,11 +266,16 @@ export class HubScene implements Scene {
       const box = { x: SAFE.x, y: 100, w: SAFE.w, h: 112 };
       const inner = panel(r, box);
       this.nightMenu.draw(r, inner.x, inner.y, { valueX: inner.w - 8 });
-      write(r, 'hint', '* = CLEARED', inner.x, inner.y + inner.h - 8);
-      // the highlighted night's keepsakes (#74): a reason to go back
+      // the highlighted night's cards (#75) and keepsakes (#74): reasons to go back
       const n = NIGHTS[this.nightMenu.index];
-      const ids = n ? nightKeepsakes(n) : [];
-      if (ids.length) write(r, 'label', `KEEPSAKES ${ids.filter((id) => this.game.save.data.keepsakes.includes(id)).length}/${ids.length}`, inner.x + inner.w, inner.y + inner.h - 8, { align: 'right' });
+      if (n) {
+        const save = this.game.save.data;
+        const cards = nightCards(n.number);
+        const ids = nightKeepsakes(n);
+        const got = (list: string[], have: string[]) => `${list.filter((id) => have.includes(id)).length}/${list.length}`;
+        const line = `CARDS ${got(cards, save.cards)}` + (ids.length ? `  KEEPSAKES ${got(ids, save.keepsakes)}` : '');
+        write(r, 'label', line, inner.x + inner.w, inner.y + inner.h - 8, { align: 'right' });
+      }
     } else {
       // the squad: who does what, two lines each
       const box = { x: SAFE.x, y: 56, w: SAFE.w, h: SAFE_BOTTOM - 16 - 56 };

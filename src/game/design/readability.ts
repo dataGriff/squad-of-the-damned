@@ -188,6 +188,7 @@ const OBJECT_ART: Record<string, string[]> = {
   sprinkler: ['item:sprinkler'],
   latch: ['item:latch'],
   keepsake: ['item:keepsake'],
+  card: ['item:card'],
 };
 const BOSS_ART: Record<string, string[]> = {
   vampire: ['boss:vampire'],

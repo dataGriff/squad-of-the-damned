@@ -11,6 +11,8 @@ export interface Scene {
   overlay?: boolean;
   /** Gameplay that the assist game-speed option slows down (#78). */
   slowable?: boolean;
+  /** False for scenes that aren't play time (the title, the attract demo): the slot's clock stops (#75). */
+  playtime?: boolean;
   enter?(): void;
   exit?(): void;
   update(dt: number): void;
@@ -64,6 +66,7 @@ export class Game {
     this.input.tick();
     if (this.input.hadActivity) this.idle = 0;
     else this.idle += dt;
+    if (this.stack.length && this.stack.every((s) => s.playtime !== false)) this.save.data.playtime += dt;
     this.scene?.update(dt);
   }
   draw(alpha: number): void {

@@ -30,6 +30,10 @@ import { drawHud } from '../hud';
 import { PAGE_BY_ID } from '../manual';
 import { GameOverScene, HubScene, PauseScene, WinScene } from './ui';
 import { StoryScene } from './story';
+import { Card, CARDS, nightCards } from '../cards';
+import { ResultsScene } from './results';
+import { assistActive } from '../../engine/save';
+import { parTime, type RunResult } from '../results';
 import { CHAPTERS, afterChapter } from '../story';
 import { write, wrapTo } from '../design/type';
 import { HintTracker, findGates, type Hint } from '../hints';
@@ -68,6 +72,10 @@ const HINT_TIME = 6;
 const PICKER_HOLD = 0.3;
 
 export class NightScene implements Scene {
+  /** The attract demo isn't play time (#75). */
+  get playtime(): boolean {
+    return !this.opts.demo;
+  }
   /** Assist game speed slows nights (#78). */
   slowable = true;
   private map!: TileMap;
@@ -90,6 +98,11 @@ export class NightScene implements Scene {
   /** The swap picker's highlighted kid (index in KID_ORDER), or null when closed. */
   private picker: number | null = null;
   private checkpoint = -1;
+  /** Cards picked up this run (#75). */
+  private cardsThisRun = new Set<string>();
+  /** Seconds in play and deaths this run, for the results (#75). */
+  runTime = 0;
+  deathsThisRun = 0;
   private state: 'intro' | 'play' | 'dying' | 'cleared' | 'midnight' = 'intro';
   private stateT = 0;
   private timer: number | null = null;
@@ -187,6 +200,7 @@ export class NightScene implements Scene {
       // pages already collected don't respawn
       if (obj.kind === 'page' && this.game.save.hasPage((obj as unknown as { pageId: string }).pageId)) return;
       if (obj instanceof Keepsake && this.game.save.data.keepsakes.includes(obj.id)) return;
+      if (obj instanceof Card && this.game.save.data.cards.includes(obj.id)) return;
       this.world.add(obj);
     }
   }
@@ -194,6 +208,7 @@ export class NightScene implements Scene {
   private events() {
     return {
       onPlayerDeath: () => {
+        this.deathsThisRun++;
         this.state = 'dying';
         this.stateT = 0;
         const p = this.player;
@@ -234,6 +249,15 @@ export class NightScene implements Scene {
         if (this.game.save.addKeepsake(id)) {
           this.pagePopup = KEEPSAKES[id]?.name ?? id;
           this.popupTitle = 'KEEPSAKE FOUND!';
+          this.popupT = 3;
+        }
+      },
+      onCard: (id: string) => {
+        if (this.game.save.addCard(id)) {
+          const n = this.night ? nightCards(this.night.number) : [];
+          this.cardsThisRun.add(id);
+          this.pagePopup = CARDS[id]?.name ?? id;
+          this.popupTitle = `CARD FOUND! ${n.filter((c) => this.game.save.data.cards.includes(c)).length}/${n.length}`;
           this.popupT = 3;
         }
       },
@@ -331,10 +355,15 @@ export class NightScene implements Scene {
           // the after-night chapter (or the ending) plays once (#57)
           const ch = afterChapter(this.night ? this.night.number : null);
           const next = () => (this.night ? this.quitToHub() : this.game.replace(new WinScene(this.game)));
-          if (ch && !this.game.save.data.storySeen.includes(ch)) {
-            this.game.save.data.silver = this.squad.silver;
-            this.game.replace(new StoryScene(this.game, [CHAPTERS[ch]], next));
-          } else next();
+          const after = () => {
+            if (ch && !this.game.save.data.storySeen.includes(ch)) {
+              this.game.save.data.silver = this.squad.silver;
+              this.game.replace(new StoryScene(this.game, [CHAPTERS[ch]], next));
+            } else next();
+          };
+          // a night shows its results first (#75); the finale goes straight to the ending
+          if (this.night && !this.opts.demo) this.game.replace(new ResultsScene(this.game, this.night, this.result(), parTime(this.map.width), after));
+          else after();
         }
         return;
       case 'midnight':
@@ -362,6 +391,7 @@ export class NightScene implements Scene {
       this.game.push(new PauseScene(this.game, () => this.quitToHub()));
       return;
     }
+    this.runTime += dt; // in play only: not the intro, pauses, deaths or the results (#75)
     // boss arena trigger
     for (const a of this.arenas) {
       if (!a.started && a.boss !== 'none' && this.player.centerX > a.x + 24 && this.player.centerX < a.x + a.w && this.player.centerY > a.y && this.player.centerY < a.y + a.h) {
@@ -536,6 +566,21 @@ export class NightScene implements Scene {
         if (this.stateT > 0.8) write(r, 'alert', this.lives > 0 ? 'OUCH!' : 'THE SQUAD IS DOWN', cx, 108, { align: 'center' });
         break;
     }
+  }
+
+  /** How this run went (#75). Pages and cards count everything found in this night so far. */
+  result(): RunResult {
+    const save = this.game.save.data;
+    const pages = this.map.objectsOfType('page').map((o) => String(o.props.page ?? this.night?.page ?? ''));
+    const cards = this.night ? nightCards(this.night.number) : [];
+    return {
+      time: this.runTime,
+      deaths: this.deathsThisRun,
+      pages: { found: pages.filter((p) => save.pages.includes(p)).length, total: pages.length },
+      cards: { found: cards.filter((c) => save.cards.includes(c)).length, total: cards.length },
+      silver: this.squad.silver,
+      assist: assistActive(save.options.assist),
+    };
   }
 
   /** Death heatmap overlay (#48), toggled with F3. */

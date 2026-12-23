@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setupWorld } from './helpers/world';
-import { SaveStore, migrate, type KV } from '../src/engine/save';
+import { SAVE_VERSION, SaveStore, migrate, type KV } from '../src/engine/save';
 import { TileMap, levelToTiled } from '../src/engine/tilemap';
 import { StunCloud } from '../src/game/projectiles';
 import { BatCurtain, Latch } from '../src/game/gates';
@@ -45,7 +45,7 @@ describe('squad upgrades (#74)', () => {
 
   it('a v3 save migrates to v4 with the upgrades for the nights it has cleared', () => {
     const d = migrate({ version: 3, nightsCleared: [1, 3, 5], pages: ['bat'], storySeen: ['intro'] });
-    expect(d.version).toBe(4);
+    expect(d.version).toBe(SAVE_VERSION);
     expect(d.upgrades).toEqual(['ricochet', 'pound']);
     expect(d.keepsakes).toEqual([]);
     expect(migrate({ version: 3, nightsCleared: [] }).upgrades).toEqual([]);

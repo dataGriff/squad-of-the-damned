@@ -17,6 +17,7 @@ import * as M from './monsters';
 import * as SG from './signature';
 import { ARENA_ART } from '../bosses/arena';
 import { GATE_ART } from '../gates';
+import { CARD_ART } from '../cards';
 import * as I from './items';
 import * as C from './icons';
 import * as SC from './scenery';
@@ -121,6 +122,8 @@ function itemArt(): ArtEntry[] {
     ...ARENA_ART.map((x) => item(x.id, x.sprites, [x.pal])),
     // upgrade gates (#74)
     ...GATE_ART.map((x) => item(x.id, x.sprites, [x.pal])),
+    // monster cards (#75)
+    ...CARD_ART.map((x) => item(x.id, x.sprites, [x.pal])),
     item('silver', I.SILVER.frames, [I.SILVER_PAL]),
     item('heart', [I.HEART], [I.HEART_PAL]),
     item('exit', [I.EXIT], [I.DOOR_PAL]),

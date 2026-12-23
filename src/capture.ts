@@ -22,6 +22,8 @@ import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
 import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
 import type { VampireCount } from './game/bosses';
 import { BatCurtain } from './game/gates';
+import { Card } from './game/cards';
+import { ResultsScene } from './game/scenes/results';
 import { KIDS, type KidId } from './game/squad';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
@@ -141,7 +143,15 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.step(120);
     },
     'title-menu': () => {
-      g.save.data.nightsCleared = [1];
+      // three slots (#75): one well along, one just started, one empty
+      const m = new Map<string, string>();
+      g.save = new SaveStore({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) });
+      Object.assign(g.save.data, { nightsCleared: [1, 2, 3], pages: ['vampire', 'giant', 'wolfman', 'bat'], cards: ['card-count', 'card-ghost', 'card-crow'], keepsakes: ['cufflink'], playtime: 3 * 3600 + 25 * 60 + 9 });
+      g.save.save();
+      g.save.useSlot(2);
+      Object.assign(g.save.data, { nightsCleared: [1], pages: ['vampire'], playtime: 22 * 60 + 41 });
+      g.save.save();
+      g.save.useSlot(1);
       g.replace(new TitleScene(g));
       c.step(30);
       c.press('menu');
@@ -150,7 +160,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
     confirm: () => {
       g.replace(new TitleScene(g));
       c.step(20);
-      g.push(new ConfirmScene(g, 'ERASE SAVE AND START OVER?', () => {}));
+      g.push(new ConfirmScene(g, 'ERASE SLOT 1?', () => {}));
       c.step(20);
     },
     hub: () => {
@@ -159,6 +169,9 @@ function shotTable(c: Capturer): Record<string, () => void> {
     },
     'hub-nights': () => {
       g.save.data.nightsCleared = [1, 2];
+      // best ranks and cards (#75); Night 2 was cleared before ranks, so it keeps its star
+      g.save.data.results = { night1: { rank: 'A', time: 241, cards: 2 } };
+      g.save.data.cards = ['card-count', 'card-armour'];
       g.replace(new HubScene(g));
       c.step(20);
       c.press('jump');
@@ -191,6 +204,23 @@ function shotTable(c: Capturer): Record<string, () => void> {
       g.replace(new HubScene(g));
       c.step(20);
       c.press('jump');
+      c.step(20);
+    },
+    results: () => {
+      // Night 1's results screen (#75), once the rank has landed
+      g.save.data.cards = ['card-count', 'card-armour'];
+      g.save.data.results = { night1: { rank: 'B', time: 300, cards: 1 } };
+      g.replace(new ResultsScene(g, NIGHTS[0], { time: 187.4, deaths: 1, pages: { found: 2, total: 3 }, cards: { found: 2, total: 3 }, silver: 3, assist: false }, 198, () => {}));
+      c.step(100);
+    },
+    'night-card': () => {
+      // a card turning on the ballroom's right balcony, and the popup for the last one taken (#75)
+      night(0, 0);
+      const d = (g.scene as NightScene).debug;
+      const card = d.world.all<Card>('card').find((k) => k.id === 'card-armour')!;
+      d.player.respawn(card.x - 40, card.y + 15);
+      snap(d, card.x - 40, card.y);
+      d.world.events.onCard?.('card-count');
       c.step(20);
     },
     'story-upgrade': () => {

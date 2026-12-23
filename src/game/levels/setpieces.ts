@@ -89,6 +89,7 @@ export const MN_STAIRS = piece(32, (g) => {
   [[5, 11], [8, 10], [11, 9], [14, 8], [17, 7]].forEach(([x, y]) => g.row(x, x + 1, y, '='));
   g.row(19, 27, 7, '#'); // the gallery
   g.put(22, 6, 'a').put(26, 6, 'L').put(10, 4, 'b');
+  g.zone('card', 24, 4, 24, 4, { id: 'card-count' }); // monster card (#75)
 });
 
 /** A ballroom: rats on the floor below two chandeliers. Shoot one from the balcony and it lands on them. */
@@ -98,6 +99,7 @@ export const MN_BALLROOM = piece(32, (g) => {
   g.row(14, 16, 11, '-').row(17, 20, 9, '-'); // right balcony
   for (const x of [9, 12, 22, 26, 29]) g.put(x, 12, 'r');
   g.put(5, 8, 'h').put(30, 12, 'L');
+  g.zone('card', 19, 8, 19, 8, { id: 'card-armour' }); // monster card (#75)
 });
 
 /** A library: a ladder to the gallery and across the reading room roof; Bruno can break the bookcase into the room. */
@@ -145,6 +147,7 @@ export const MN_CELLAR = piece(16, (g) => {
   g.put(4, 10, ';').put(11, 10, ';');
   g.put(9, 13, 'S').put(5, 13, 'h');
   g.zone('keepsake', 7, 13, 7, 13, { id: 'candlestick' });
+  g.zone('card', 10, 13, 10, 13, { id: 'card-bat' }); // monster card (#75)
 });
 
 /** Upgrade gate (#74, the ricochet): a vault behind iron bars. Its latch sits flush to a low wall, so only a shot bouncing back off that wall lifts it. */
@@ -185,6 +188,7 @@ export const GY_LIGHTNING = piece(32, (g) => {
   g.row(3, 28, 12, '^');
   for (let x = 4; x <= 25; x += 3) g.row(x, x + 1, 11, '%');
   g.put(16, 8, 'S').put(11, 7, 'o');
+  g.zone('card', 25, 8, 25, 8, { id: 'card-ghost' }); // monster card (#75)
 });
 
 /** The night's gate: a crypt with a cracked door. Bruno breaks in; the Giant's page is inside. */
@@ -194,6 +198,7 @@ export const GY_CRYPT = piece(16, (g) => {
   g.box(4, 5, 9, 12, 'X');
   g.col(12, 7, 10, '#');
   g.put(8, 12, 'M').put(10, 12, 'z');
+  g.zone('card', 6, 10, 6, 10, { id: 'card-giant' }); // monster card (#75)
 });
 
 /** Upgrade gate (#74, the wall jump): a mausoleum chimney, two tiles wide and nine tall, to a sealed alcove. */
@@ -207,6 +212,7 @@ export const GY_SHAFT = piece(16, (g) => {
   g.put(6, 12, 'w');
   g.put(10, 3, 'S');
   g.zone('keepsake', 11, 3, 11, 3, { id: 'button' });
+  g.zone('card', 12, 3, 12, 3, { id: 'card-hand' }); // monster card (#75)
 });
 
 /** Upgrade gate (#74, the lingering cloud): a crypt passage packed with roosting bats. */
@@ -233,6 +239,7 @@ export const SB_ROOFTOPS = piece(32, (g) => {
   g.col(20, 10, 12, 'H');
   g.box(21, 27, 10, 12, '#');
   g.put(6, 8, 'S').put(17, 7, 'S').put(8, 8, 'c').put(13, 7, 'c').put(26, 9, 'c').put(10, 12, 'r').put(19, 12, 'r').put(14, 4, 'b').put(30, 12, 'L');
+  g.zone('card', 18, 5, 18, 5, { id: 'card-wolfman' }); // monster card (#75)
 });
 
 /** A lawn of sprinklers: they spray in turn and knock you back, so pick your moment. */
@@ -240,6 +247,7 @@ export const SB_SPRINKLERS = piece(32, (g) => {
   [7, 13, 19, 25].forEach((x, i) => g.zone('sprinkler', x, 12, x, 12, { phase: i * 0.8 }));
   g.put(16, 12, 'h').put(10, 9, 'c').put(4, 12, 'S').row(9, 11, 10, '-');
   g.put(2, 12, ',').put(29, 12, ';');
+  g.zone('card', 11, 7, 11, 7, { id: 'card-crow' }); // monster card (#75)
 });
 
 /** The garage: push the crate to climb the workbench wall, then only Pip fits through the vent to the Wolfman's page. */
@@ -251,6 +259,7 @@ export const SB_GARAGE = piece(32, (g) => {
   g.col(25, 7, 11, '#');
   g.put(25, 12, 'v');
   g.put(28, 12, 'M').put(20, 12, 'r');
+  g.zone('card', 17, 7, 17, 7, { id: 'card-rat' }); // monster card (#75)
 });
 
 /* ------------------------------------------------------------------ */
@@ -263,6 +272,7 @@ export const SW_BOARDWALK = piece(32, (g) => {
   g.row(4, 27, 12, '~');
   g.row(3, 28, 11, '=');
   g.put(16, 9, 'S').put(12, 12, 'f').put(30, 12, 'L');
+  g.zone('card', 25, 8, 25, 8, { id: 'card-frog' }); // monster card (#75)
 });
 
 /** Climb out as the slime rises behind you. */
@@ -286,6 +296,7 @@ export const SW_PIPES = piece(32, (g) => {
   g.put(21, 12, 'v');
   g.put(25, 12, 'M').put(28, 12, 'L');
   g.put(3, 11, ';').put(18, 12, ';');
+  g.zone('card', 16, 8, 16, 8, { id: 'card-mumrat' }); // monster card (#75)
 });
 
 /** Vertical section (#72): two screens tall. Up a long ladder to the pipe tunnel, along it, and drop into the water on the far side. */
@@ -296,9 +307,10 @@ export const SW_SHAFT = piece(
     g.box(10, 12, 8, 27, '#');
     g.col(4, 4, 27, 'H');
     g.row(5, 8, 20, '-').row(5, 8, 14, '-').row(5, 9, 8, '-'); // rests on the way up, and the step off the top
-    g.row(10, 17, 8, '#').row(22, 23, 8, '#'); // the tunnel floor, open over the drop
+    g.row(10, 17, 8, '#').row(21, 23, 8, '#'); // the tunnel floor, open over the drop; jump it for the card (#75)
     g.row(13, 22, 27, '~');
     g.put(14, 7, 'L').put(16, 7, 'S').put(19, 4, 'b').put(8, 11, 'b').put(17, 27, 'f').put(21, 7, ';');
+  g.zone('card', 23, 7, 23, 7, { id: 'card-mummy' }); // monster card (#75)
   },
   30,
 );
@@ -320,6 +332,7 @@ export const DR_SURGE = piece(32, (g) => {
   g.put(1, 12, 'L');
   for (const x of [7, 16, 25]) g.row(x - 1, x, 10, '-').box(x + 1, x + 2, 8, 12, '#');
   g.put(17, 7, 'h');
+  g.zone('card', 27, 6, 27, 6, { id: 'card-squad' }); // monster card (#75)
   g.zone('surge', 3, 9, 30, 12, { dir: -1 });
 });
 
@@ -332,6 +345,7 @@ export const DR_OUTFLOW = piece(32, (g) => {
   g.col(22, 0, 11, '#');
   g.put(22, 12, 'v');
   g.put(26, 12, 'M').put(29, 12, 'L');
+  g.zone('card', 17, 8, 17, 8, { id: 'card-gill' }); // monster card (#75)
 });
 
 /* ------------------------------------------------------------------ */
@@ -349,6 +363,7 @@ export const DR_DROP = piece(
     g.row(5, 8, 17, '-').row(11, 14, 20, '-').row(5, 8, 23, '-').row(14, 18, 24, '-');
     g.row(4, 19, 27, '~');
     g.put(12, 27, 'e').put(10, 15, 'b').put(7, 22, 'S');
+  g.zone('card', 18, 21, 18, 21, { id: 'card-eel' }); // monster card (#75)
     g.zone('surge', 4, 24, 23, 27, { dir: -1 });
   },
   30,

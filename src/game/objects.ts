@@ -1,4 +1,5 @@
 /** Level objects: pickups, checkpoints, crates, doors, boss-arena props, finale seals. */
+import { Card } from './cards';
 import { applyGravity, makeBody, overlaps, stepBody, type Body } from '../engine/physics';
 import type { Renderer } from '../engine/render';
 import { Animator } from '../engine/sprites';
@@ -496,6 +497,8 @@ export function spawnObject(o: MapObject, nightPage: string): Entity | null {
       return new Secret(o.x, o.y, o.w, o.h);
     case 'latch':
       return new Latch(Math.floor(o.x / TILE), Math.floor((o.y + o.h - 1) / TILE));
+    case 'card':
+      return new Card(o.x, o.y + o.h - 16, String(o.props.id ?? 'card'));
     case 'keepsake':
       return new Keepsake(o.x, o.y + o.h - 16, String(o.props.id ?? 'keepsake'));
     case 'shaft':

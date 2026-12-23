@@ -58,12 +58,30 @@ export interface SaveData {
   upgrades: string[];
   /** Keepsakes found behind upgrade gates (#74). */
   keepsakes: string[];
+  /** Monster trading cards found, three per night (#75). */
+  cards: string[];
+  /** Each night's best result (#75), by night id. */
+  results: Record<string, NightBest>;
+  /** Seconds played in this slot (#75). */
+  playtime: number;
 }
+
+/** A night's best showing (#75): each field is the best seen, not necessarily from one run. */
+export interface NightBest {
+  rank: string;
+  time: number;
+  cards: number;
+}
+
+/** Ranks from best to worst (#75). */
+export const RANKS = ['S', 'A', 'B', 'C', 'D'];
 
 /** The upgrade each of the first four bosses gives (#74): kept here so a migration can grant it. */
 export const UPGRADE_FOR_NIGHT: Record<number, string> = { 1: 'ricochet', 2: 'linger', 3: 'pound', 4: 'cling' };
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
+/** Save slots on the title screen (#75). */
+export const SLOTS = 3;
 export const SAVE_KEY = 'squad-of-the-damned';
 
 export const DEFAULT_OPTIONS: Options = {
@@ -91,6 +109,9 @@ export function defaultSave(): SaveData {
     storySeen: [],
     upgrades: [],
     keepsakes: [],
+    cards: [],
+    results: {},
+    playtime: 0,
   };
 }
 
@@ -122,6 +143,11 @@ export function migrate(raw: unknown): SaveData {
     data = { ...data, upgrades, keepsakes: [] };
     v = 4;
   }
+  if (v < 5) {
+    // v4 had no cards, results or playtime (#75)
+    data = { ...data, cards: [], results: {}, playtime: 0 };
+    v = 5;
+  }
   return {
     ...base,
     ...data,
@@ -132,23 +158,91 @@ export function migrate(raw: unknown): SaveData {
     storySeen: [...new Set(data.storySeen ?? [])],
     upgrades: [...new Set(data.upgrades ?? [])],
     keepsakes: [...new Set(data.keepsakes ?? [])],
+    cards: [...new Set(data.cards ?? [])],
+    results: { ...(data.results ?? {}) },
   };
 }
 
+/** Keep the better of two results, field by field (#75). */
+export function bestOf(a: NightBest | undefined, b: NightBest): NightBest {
+  if (!a) return { ...b };
+  return {
+    rank: RANKS.indexOf(b.rank) < RANKS.indexOf(a.rank) ? b.rank : a.rank,
+    time: Math.min(a.time, b.time),
+    cards: Math.max(a.cards, b.cards),
+  };
+}
+
+/**
+ * The save, in one of three slots (#75). Each slot is its own key
+ * (`squad-of-the-damned:1`...); `squad-of-the-damned:slot` remembers which
+ * was played last. A save from before slots (under the bare key) moves to slot 1.
+ */
 export class SaveStore {
   data: SaveData;
-  constructor(private kv: KV | null = typeof localStorage !== 'undefined' ? localStorage : null, private key = SAVE_KEY) {
+  /** The slot in play, 1 to SLOTS. */
+  slot = 1;
+  constructor(private kv: KV | null = typeof localStorage !== 'undefined' ? localStorage : null, private base = SAVE_KEY) {
+    this.moveLegacy();
+    const last = Number(this.kv?.getItem(`${this.base}:slot`));
+    this.slot = last >= 1 && last <= SLOTS ? last : 1;
     this.data = this.load();
   }
-  load(): SaveData {
+  private get key(): string {
+    return SaveStore.keyFor(this.base, this.slot);
+  }
+  static keyFor(base: string, slot: number): string {
+    return `${base}:${slot}`;
+  }
+  /** A save from before slots goes into slot 1, once. */
+  private moveLegacy(): void {
+    const old = this.kv?.getItem(this.base);
+    if (old == null) return;
+    if (this.kv?.getItem(SaveStore.keyFor(this.base, 1)) == null) this.kv?.setItem(SaveStore.keyFor(this.base, 1), old);
+    this.kv?.removeItem(this.base);
+  }
+  load(slot = this.slot): SaveData {
     try {
-      const raw = this.kv?.getItem(this.key);
+      const raw = this.kv?.getItem(SaveStore.keyFor(this.base, slot));
       return migrate(raw ? JSON.parse(raw) : null);
     } catch {
       return defaultSave();
     }
   }
+  /** A slot's save without switching to it, or null if it's empty. */
+  peek(slot: number): SaveData | null {
+    if (slot === this.slot && this.used(slot)) return this.data;
+    return this.used(slot) ? this.load(slot) : null;
+  }
+  used(slot: number): boolean {
+    return this.kv?.getItem(SaveStore.keyFor(this.base, slot)) != null || (slot === this.slot && this.dirty);
+  }
+  /** True once the slot in play has been written in this session (for a store with no storage). */
+  private dirty = false;
+  /** Play in another slot. An empty slot starts fresh, keeping the options and controls you have now. */
+  useSlot(slot: number): void {
+    if (slot !== this.slot && this.dirty) this.save();
+    const { options, bindings } = this.data;
+    this.slot = slot;
+    this.dirty = false;
+    try {
+      this.kv?.setItem(`${this.base}:slot`, String(slot));
+    } catch {
+      /* storage unavailable */
+    }
+    this.data = this.used(slot) ? this.load(slot) : { ...defaultSave(), options, bindings };
+  }
+  /** Empty a slot. Erasing the slot in play starts it fresh, with the same options. */
+  erase(slot: number): void {
+    this.kv?.removeItem(SaveStore.keyFor(this.base, slot));
+    if (slot === this.slot) {
+      const { options, bindings } = this.data;
+      this.data = { ...defaultSave(), options, bindings };
+      this.dirty = false;
+    }
+  }
   save(): void {
+    this.dirty = true;
     try {
       this.kv?.setItem(this.key, JSON.stringify(this.data));
     } catch {
@@ -157,7 +251,23 @@ export class SaveStore {
   }
   reset(): void {
     this.data = defaultSave();
+    this.dirty = false;
     this.kv?.removeItem(this.key);
+  }
+  /** A card found (#75). */
+  addCard(id: string): boolean {
+    if (this.data.cards.includes(id)) return false;
+    this.data.cards.push(id);
+    this.save();
+    return true;
+  }
+  /** Record a night's result, keeping the best (#75). Returns true if anything improved. */
+  recordResult(night: string, r: NightBest): boolean {
+    const before = this.data.results[night];
+    const best = bestOf(before, r);
+    this.data.results[night] = best;
+    this.save();
+    return !before || best.rank !== before.rank || best.time !== before.time || best.cards !== before.cards;
   }
   /** Clearing a night also earns its upgrade, if it has one (#74). */
   clearNight(id: number): void {

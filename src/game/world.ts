@@ -47,6 +47,8 @@ export interface WorldEvents {
   onSeal(count: number, total: number): void;
   /** A keepsake behind an upgrade gate was picked up (#74). */
   onKeepsake?(id: string): void;
+  /** A monster card found (#75). */
+  onCard?(id: string): void;
   /** A hit sparked off a boss (#79): with `pageMissing` when its manual page is the reason. */
   onBossShrug?(id: string, name: string, pageMissing: boolean): void;
 }

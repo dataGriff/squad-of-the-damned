@@ -77,6 +77,30 @@ indoor walls repeat a storey per screen. `test/vertical.test.ts` proves each
 climb is on the route: wall off the top screen and the arena can't be reached.
 Capture shots: `vertical-attic`, `vertical-shaft`, `vertical-drop`.
 
+## Cards, results and ranks (#75)
+
+Three monster cards per night (`src/game/cards.ts`), placed as `card` zones
+in each night's own pieces, never in shared segments. Each sits within a jump
+of somewhere you can stand, but off the line you'd run. Two need an upgrade:
+the bat card shares Night 1's cellar (ground pound) and the grave hand card
+shares Night 2's chimney alcove (wall jump). `test/results.test.ts` checks
+every card is reachable, with and only with what it needs.
+
+| Night | Cards (where) |
+|---|---|
+| 1 | Count (above the stairs gallery), armour (right ballroom balcony), bat (the cellar, pound) |
+| 2 | Giant (inside the crypt), ghost (over the lightning spikes), grave hand (chimney alcove, cling) |
+| 3 | Wolfman (by the chimney), crow (above the sprinkler ledge), rat (over the workbench) |
+| 4 | Frog (over the boardwalk), Mummy (jump the shaft tunnel's hole), mummified rat (over the pipe) |
+| 5 | Eel (down the outflow), the squad (on a surge pillar), Gill Creature (above the outflow ledge) |
+
+After a night, the results screen shows time (in play only), par, deaths,
+pages, cards and silver, and a rank from points (`src/game/results.ts`): two
+each for time (under par, or 1.5 × par for one), deaths (none, or two or
+fewer for one) and cards (all three, or any for one), and one for all the
+night's pages. 7 is S, 5 A, 3 B, 1 C, else D. Par is 0.8 s a tile.
+Each field of a night's best is kept separately.
+
 ## Segment vocabulary
 
 Nights are assembled from `src/game/levels/segments.ts`:
