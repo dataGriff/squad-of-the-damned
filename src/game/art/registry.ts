@@ -19,7 +19,7 @@ import * as C from './icons';
 import * as SC from './scenery';
 import { THEMES, tileSprite, type Theme } from './tiles';
 import { BACKDROPS } from './backdrops';
-import { allLandmarkSprites } from './landmarks';
+import { CHANDELIER, allLandmarkSprites } from './landmarks';
 import { FOREGROUND, PROPS } from './props';
 import { GLINT, GLINT_PAL } from '../effects';
 import { layerPalette, type Lightning } from '../backdrop';
@@ -123,6 +123,8 @@ function itemArt(): ArtEntry[] {
     item('boulder', [I.BOULDER], [I.BOULDER_PAL], 'projectile'),
     item('bandage', [I.BANDAGE], [I.BANDAGE_PAL], 'projectile'),
     item('bubble', [I.BUBBLE], [I.BUBBLE_PAL], 'projectile'),
+    item('chandelier', [CHANDELIER], [I.CHANDELIER_PAL]),
+    item('sprinkler', [I.SPRINKLER], [I.SPRINKLER_PAL]),
   ];
 }
 
@@ -140,6 +142,8 @@ const TILE_KINDS: Record<number, [ArtCategory, string]> = {
   11: ['tile', 'deco'],
   12: ['tile', 'lamp'],
   13: ['tile', 'door'],
+  16: ['tile', 'crumble'],
+  17: ['tile', 'phantom'],
   6: ['hazard', 'spike'],
   8: ['hazard', 'water'],
 };

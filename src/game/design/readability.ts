@@ -179,6 +179,8 @@ const OBJECT_ART: Record<string, string[]> = {
   seal: ['item:seal'],
   portal: ['item:portal'],
   giant_ally: ['boss:giant'],
+  chandelier: ['item:chandelier'],
+  sprinkler: ['item:sprinkler'],
 };
 const BOSS_ART: Record<string, string[]> = {
   vampire: ['boss:vampire'],

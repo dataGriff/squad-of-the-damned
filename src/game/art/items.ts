@@ -67,7 +67,7 @@ export const SILVER: AnimDef = anim(
   4,
 );
 
-export const HEART_PAL = pal('black', 'brightRed', 'pink');
+export const HEART_PAL = pal('black', 'pink', 'white');
 export const HEART: Sprite = S('heart', ['.11...11.', '1231.1221', '12221222 1'.replace(' ', ''), '122222221', '.1222221.', '..12221..', '...121...', '....1....']);
 
 export const PROJ_PAL = pal('darkGrey', 'lightGrey', 'white');
@@ -146,6 +146,13 @@ export const EXIT: Sprite = (() => {
   p.vline(2, 4, 28, 3);
   return p.toSprite('exit');
 })();
+
+/** The mansion's falling chandelier (#71) uses the backdrop chandelier in its unlit palette. */
+export const CHANDELIER_PAL = pal('darkBrown', 'rust', 'yellow');
+
+/** A garden sprinkler head (#71). */
+export const SPRINKLER = S('sprinkler', ['................', '.......11.......', '......1331......', '.......11.......', '.....122221.....', '....12222221....', '...1222222221...', '..111111111111..']);
+export const SPRINKLER_PAL = pal('black', 'lightGrey', 'white');
 
 export const BOULDER_PAL = pal('black', 'grey', 'lightGrey');
 export const BOULDER: Sprite = S('boulder', ['..111111..', '.12222221.', '1223222221', '1222222221', '1222222321', '1222222221', '1322222221', '1222222221', '.12222221.', '..111111..']);

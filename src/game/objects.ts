@@ -12,6 +12,7 @@ import type { Entity, World } from './world';
 import type { MapObject } from '../engine/tilemap';
 import { rand } from '../engine/random';
 import { clock } from '../engine/clock';
+import { spawnSetPiece } from './setpieces';
 
 abstract class Static implements Entity {
   abstract kind: string;
@@ -478,6 +479,6 @@ export function spawnObject(o: MapObject, nightPage: string): Entity | null {
     case 'secret':
       return new Secret(o.x, o.y, o.w, o.h);
     default:
-      return null;
+      return spawnSetPiece(o);
   }
 }

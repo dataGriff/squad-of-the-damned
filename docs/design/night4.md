@@ -3,10 +3,12 @@
 **Theme** sewer · **Boss** The Mummy · **Song** `night4` · **Required** Casey, Bruno, Pip
 
 ## Beats
-1. Service tunnel, lamp. **Water gap** with a bog frog: water slows you and halves gravity.
-2. Frogs, lamp, **cracked wall** (Bruno).
-3. Rats, ladder shaft, crawl space, **vent** (Pip) with the Mummy's page.
-4. Lamp, second water gap, bats, heart, arena in the flooded gallery.
+1. Service tunnel, lamp.
+2. **The boardwalk** (`SW_BOARDWALK`): rotting planks over slime and spikes. They give way behind you, so keep moving. Lamp.
+3. Frogs.
+4. **The flood** (`SW_FLOOD`): step in and slime rises behind you. Climb the ladder and platforms to the ledge before it catches you.
+5. **Pipe works** (`SW_PIPES`): Bruno breaks the collapsed culvert, then a crawl under the pipes, then only Pip fits through the vent to the Mummy's page. Lamp.
+6. Secret room (field notes: *Frogs* page), arena in the flooded gallery.
 
 ## Gimmick
 Everything learned so far, in water. Frogs can't turn mid-hop so you dodge by waiting.

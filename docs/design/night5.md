@@ -3,10 +3,12 @@
 **Theme** storm drain · **Boss** The Gill Creature · **Song** `night5` · **Required** Bruno, Pip
 
 ## Beats
-1. Outfall, lamp, frogs, water gap. The water level is set for the whole night (`water: true`).
-2. Lamp, crawl, **vent** with the Gill Creature's page, bats.
-3. **Cracked wall** (Bruno), lamp, water gap, frogs, steps.
-4. Secret room (silver), heart, arena: a flooded chamber with a sluice gate on the right wall.
+1. Outfall, lamp. The water level is set for the whole night (`water: true`).
+2. **The current** (`DR_CURRENT`): a water channel that pushes you back. Rest on the islands. Frogs.
+3. Bats.
+4. **Surges** (`DR_SURGE`): the channel floods on a cycle, with a rumble and a `!` before each surge. Run between the pillars while it's calm. Lamp.
+5. **The outflow** (`DR_OUTFLOW`): Bruno breaks the fallen grate, then only Pip fits through the vent to the Gill Creature's page. Lamp.
+6. Secret room (silver), arena: a flooded chamber with a sluice gate on the right wall.
 
 ## Gimmick
 Reading the manual *before* the fight: the page says "drain the water", and the arena has an obvious gate only Bruno can break. Without the page you can break the gate but the creature does not care.

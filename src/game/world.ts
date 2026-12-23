@@ -56,6 +56,10 @@ export interface Player extends Entity {
   onGround: boolean;
   invuln: number;
   hurt(world: World, fromX: number, dmg?: number): boolean;
+  /** Knock back without damage (sprinklers, #71). */
+  shove(fromX: number, strength?: number): void;
+  /** Extra horizontal speed for the next physics step only (currents, #71). */
+  push: number;
   respawn(x: number, y: number): void;
   readonly centerX: number;
   readonly centerY: number;

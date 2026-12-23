@@ -16,6 +16,7 @@ import { NightScene } from './game/scenes/night';
 import { StoryScene } from './game/scenes/story';
 import { CHAPTERS } from './game/story';
 import { NIGHTS } from './game/levels/nights';
+import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
 import { displayGlyph } from './engine/display-font';
@@ -164,12 +165,70 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(0, 0);
       const d = (g.scene as NightScene).debug;
       let vx = 0;
-      for (let tx = 0; tx < d.map.width && !vx; tx++) if (d.map.kindAt(tx, 13) === 'vent') vx = tx * 16;
+      for (let tx = 0; tx < d.map.width && !vx; tx++) if (d.map.kindAt(tx, 12) === 'vent' || d.map.kindAt(tx, 13) === 'vent') vx = tx * 16;
       d.player.respawn(vx - 40, 208);
       d.world.camera.snapTo(vx - 40, 120, 1);
       d.player.invuln = 1e9; // the rats would rather it were a death hint
       c.step(46 * 60);
       d.player.invuln = 0; // and stop the invulnerable flicker for the picture
+    },
+    // set pieces (#71): each placed by finding its object or tiles in the level
+    'set-stairs': () => {
+      night(0, 0);
+      const d = (g.scene as NightScene).debug;
+      let x = 0;
+      for (let tx = 0; tx < d.map.width && !x; tx++) if (d.map.kindAt(tx, 11) === 'crumble') x = tx * 16;
+      d.player.respawn(x + 52, 150);
+      d.world.camera.snapTo(x + 120, 120, 1);
+      c.step(24);
+    },
+    'set-ballroom': () => {
+      night(0, 0);
+      const d = (g.scene as NightScene).debug;
+      const ch = d.world.find<Chandelier>('chandelier')!;
+      d.player.respawn(ch.x - 60, 140);
+      d.world.camera.snapTo(ch.x + 40, 120, 1);
+      c.step(10);
+      ch.hit(d.world);
+      c.step(40);
+    },
+    'set-fog': () => {
+      night(1, 0);
+      const d = (g.scene as NightScene).debug;
+      const fog = d.world.find<Fog>('fog')!;
+      d.player.respawn(fog.x + 90, 200);
+      d.world.camera.snapTo(fog.x + 140, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(20);
+      d.player.invuln = 0;
+    },
+    'set-sprinklers': () => {
+      night(2, 0);
+      const d = (g.scene as NightScene).debug;
+      const sp = d.world.all<Sprinkler>('sprinkler');
+      d.player.respawn(sp[1].x - 24, 200);
+      d.world.camera.snapTo(sp[1].x + 40, 120, 1);
+      for (const s of sp) s.t = Sprinkler.OFF + Sprinkler.WARN + 0.3;
+      c.step(12);
+    },
+    'set-flood': () => {
+      night(3, 0);
+      const d = (g.scene as NightScene).debug;
+      const f = d.world.find<Flood>('flood')!;
+      d.player.respawn(f.x + 150, 120);
+      d.world.camera.snapTo(f.x + 200, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(150);
+      d.player.invuln = 0;
+    },
+    'set-surge': () => {
+      night(4, 0);
+      const d = (g.scene as NightScene).debug;
+      const s = d.world.find<Surge>('surge')!;
+      d.player.respawn(s.x + 112, 100);
+      d.world.camera.snapTo(s.x + 150, 120, 1);
+      s.t = Surge.CALM + Surge.WARN + Surge.FLOOD / 2 - 10 / 60;
+      c.step(10);
     },
     'game-over': () => {
       night(0, 0.1);

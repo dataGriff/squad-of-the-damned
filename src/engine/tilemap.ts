@@ -15,7 +15,11 @@ export type TileKind =
   | 'spike'
   | 'vent'
   | 'water'
-  | 'deco';
+  | 'deco'
+  /** Solid until stood on, then falls away and comes back (#71). */
+  | 'crumble'
+  /** A one-way platform only seen in a lightning flash (#71). */
+  | 'phantom';
 
 /** Fixed gid → kind mapping of the core tileset (firstgid = 1). */
 export const CORE_TILESET: { kind: TileKind; name: string }[] = [
@@ -34,6 +38,8 @@ export const CORE_TILESET: { kind: TileKind; name: string }[] = [
   { kind: 'deco', name: 'door' }, // 13
   { kind: 'solid', name: 'pillar' }, // 14
   { kind: 'empty', name: 'bg' }, // 15 (background dressing, no art of its own)
+  { kind: 'crumble', name: 'crumble' }, // 16
+  { kind: 'phantom', name: 'phantom' }, // 17
 ];
 
 export interface TiledProperty {
@@ -181,7 +187,7 @@ export class TileMap {
     this.kinds[i] = this.kindOfGid(gid);
   }
   isSolidKind(k: TileKind, small = false): boolean {
-    return k === 'solid' || k === 'cracked' || (k === 'vent' && !small);
+    return k === 'solid' || k === 'cracked' || k === 'crumble' || (k === 'vent' && !small);
   }
   /** True if any solid tile overlaps the pixel rect. */
   rectSolid(x: number, y: number, w: number, h: number, small = false): boolean {
@@ -244,6 +250,8 @@ export const CHAR_TO_GID: Record<string, number> = {
   l: 12,
   D: 13,
   '|': 14,
+  '=': 16,
+  '%': 17,
   '.': 0,
   ' ': 0,
 };
@@ -270,6 +278,8 @@ export const CHAR_TO_OBJECT: Record<string, { type: string; w: number; h: number
   O: { type: 'portal', w: 32, h: 48 },
   K: { type: 'secret', w: 16, h: 16 },
   g: { type: 'giant_ally', w: 32, h: 48 },
+  J: { type: 'chandelier', w: 16, h: 16 },
+  Y: { type: 'sprinkler', w: 16, h: 16 },
 };
 
 export interface LevelSource {

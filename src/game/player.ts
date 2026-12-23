@@ -119,6 +119,18 @@ export class Player implements IPlayer {
     return true;
   }
 
+  /** Extra horizontal speed for the next physics step only (currents, #71). */
+  push = 0;
+
+  /** Knock back without damage (sprinklers, #71). */
+  shove(fromX: number, strength = 1): void {
+    const dir = this.centerX < fromX ? -1 : 1;
+    this.body.vx = dir * T.knockbackX * strength;
+    this.body.vy = T.knockbackY * strength;
+    this.hitStun = Math.max(this.hitStun, T.hitStun);
+    this.climbing = false;
+  }
+
   hurt(world: World, fromX: number, dmg = 1): boolean {
     if (this.invuln > 0 || this.dead) return false;
     const died = world.squad.damage(dmg);
@@ -247,7 +259,7 @@ export class Player implements IPlayer {
     if (input.pressed('jump') || (this.holdToJump && input.isDown('jump') && b.onGround && !this.jumpHeld)) this.buffer = T.jumpBuffer;
     else this.buffer -= dt;
     const dropThrough = input.isDown('down') && input.pressed('jump') && b.onGround;
-    if (dropThrough && map.rectHas(b.x, b.y + b.h, b.w, 2, 'oneway') && !map.rectSolid(b.x, b.y + b.h + 1, b.w, 1, b.small)) {
+    if (dropThrough && (map.rectHas(b.x, b.y + b.h, b.w, 2, 'oneway') || map.rectHas(b.x, b.y + b.h, b.w, 2, 'phantom')) && !map.rectSolid(b.x, b.y + b.h + 1, b.w, 1, b.small)) {
       b.dropThrough = true;
       b.y += 1;
       b.onGround = false;
@@ -278,8 +290,16 @@ export class Player implements IPlayer {
     const inWater = map.rectHas(b.x, b.y + b.h / 2, b.w, b.h / 2, 'water');
     applyGravity(b, dt, inWater ? 0.4 : 1);
     if (inWater && b.vy > 80) b.vy = 80;
-    stepBody(b, map, dt);
-    if (b.dropThrough && !map.rectHas(b.x, b.y - 2, b.w, b.h + 4, 'oneway')) b.dropThrough = false;
+    // a current adds to this step's speed only; walls still stop it
+    const pushed = this.push;
+    this.push = 0;
+    if (pushed) {
+      const own = b.vx;
+      b.vx = own + pushed;
+      stepBody(b, map, dt);
+      if (b.vx !== 0) b.vx = own;
+    } else stepBody(b, map, dt);
+    if (b.dropThrough && !map.rectHas(b.x, b.y - 2, b.w, b.h + 4, 'oneway') && !map.rectHas(b.x, b.y - 2, b.w, b.h + 4, 'phantom')) b.dropThrough = false;
     if (b.onGround && !this.wasOnGround && vyBefore > 120) {
       audio.play('land');
       world.particles.dust(this.centerX, b.y + b.h, 0);

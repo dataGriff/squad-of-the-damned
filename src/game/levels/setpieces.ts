@@ -1,0 +1,256 @@
+/**
+ * Signature set pieces (#71): screens built around something only that
+ * night's place has, authored on a grid rather than as raw strings. Most are
+ * two screens wide. Each night also gets its own gate screen (the vent,
+ * cracked wall or crate that a particular kid must open) holding the boss's
+ * manual page. Fog, floods, currents and surges are zones with a size, so
+ * they travel with the piece as `zones`.
+ *
+ * Legend (see CHAR_TO_GID / CHAR_TO_OBJECT in engine/tilemap.ts): # solid,
+ * - one-way platform, H ladder, X cracked wall, ^ spikes, v vent, ~ water,
+ * = crumbling floor, % phantom platform, | pillar, , ; " decoration;
+ * P player, L lamp, M boss page, n field-notes page, S silver, h heart,
+ * r rat, b bat, z hand, f frog, C crate, J chandelier, K secret.
+ */
+import { ROWS, seg, type Seg } from './segments';
+
+export interface Zone {
+  type: string;
+  /** Left tile, and the bottom tile row (objects stand on their bottom row). */
+  tx: number;
+  ty: number;
+  /** Size in pixels. */
+  w: number;
+  h: number;
+  props?: Record<string, string | number | boolean>;
+}
+
+export interface Piece {
+  rows: Seg;
+  zones: Zone[];
+}
+
+/** A grid to draw a piece on: empty above, ground on the bottom two rows. */
+class Grid {
+  cells: string[][];
+  zones: Zone[] = [];
+  constructor(readonly w: number) {
+    this.cells = Array.from({ length: ROWS }, (_, y) => Array(w).fill(y >= ROWS - 2 ? '#' : '.'));
+  }
+  put(x: number, y: number, ch: string): this {
+    if (x < 0 || x >= this.w || y < 0 || y >= ROWS) throw new Error(`put outside the piece: ${x},${y}`);
+    this.cells[y][x] = ch;
+    return this;
+  }
+  row(x0: number, x1: number, y: number, ch: string): this {
+    for (let x = x0; x <= x1; x++) this.put(x, y, ch);
+    return this;
+  }
+  col(x: number, y0: number, y1: number, ch: string): this {
+    for (let y = y0; y <= y1; y++) this.put(x, y, ch);
+    return this;
+  }
+  box(x0: number, x1: number, y0: number, y1: number, ch: string): this {
+    for (let y = y0; y <= y1; y++) this.row(x0, x1, y, ch);
+    return this;
+  }
+  /** A sized object covering tiles x0..x1, y0..y1. */
+  zone(type: string, x0: number, y0: number, x1: number, y1: number, props?: Zone['props']): this {
+    this.zones.push({ type, tx: x0, ty: y1, w: (x1 - x0 + 1) * 16, h: (y1 - y0 + 1) * 16, props });
+    return this;
+  }
+}
+
+function piece(w: number, draw: (g: Grid) => void): Piece {
+  const g = new Grid(w);
+  draw(g);
+  return { rows: seg(g.cells.map((r) => r.join(''))), zones: g.zones };
+}
+
+/* ------------------------------------------------------------------ */
+/* Night 1: the house on Elm St (mansion)                               */
+/* ------------------------------------------------------------------ */
+
+/** A grand staircase over a spiked floor; every step crumbles a moment after you land on it. */
+export const MN_STAIRS = piece(32, (g) => {
+  g.row(4, 26, 12, '^');
+  [[5, 11], [8, 10], [11, 9], [14, 8], [17, 7]].forEach(([x, y]) => g.row(x, x + 1, y, '='));
+  g.row(19, 27, 7, '#'); // the gallery
+  g.put(21, 6, 'r').put(25, 6, 'L').put(10, 4, 'b');
+});
+
+/** A ballroom: rats on the floor below two chandeliers. Shoot one from the balcony and it lands on them. */
+export const MN_BALLROOM = piece(32, (g) => {
+  g.put(11, 7, 'J').put(24, 7, 'J');
+  g.row(1, 3, 11, '-').row(4, 7, 9, '-'); // left balcony
+  g.row(14, 16, 11, '-').row(17, 20, 9, '-'); // right balcony
+  for (const x of [9, 12, 22, 26, 29]) g.put(x, 12, 'r');
+  g.put(5, 8, 'h').put(30, 12, 'L');
+});
+
+/** A library: a ladder to the gallery and across the reading room roof; Bruno can break the bookcase into the room. */
+export const MN_LIBRARY = piece(32, (g) => {
+  for (const x of [1, 5, 13]) g.put(x, 11, ',').put(x, 12, ',');
+  g.put(3, 12, 'L');
+  g.col(8, 8, 12, 'H');
+  g.row(9, 15, 8, '-').put(12, 7, 'S').put(13, 4, 'b');
+  // the reading room: roof, bookcase door, back wall, and what's inside
+  g.row(18, 31, 8, '#');
+  g.box(18, 19, 9, 12, 'X');
+  g.col(31, 9, 12, '#');
+  g.put(23, 12, 'S').put(25, 12, 'K').put(27, 12, 'h').put(21, 11, '"');
+});
+
+/** The night's gate: the Count's page behind the fireplace grate. Only Pip fits through. */
+export const MN_FIREPLACE = piece(16, (g) => {
+  g.box(6, 9, 0, 11, '#');
+  g.row(6, 9, 12, 'v'); // the grate
+  g.put(4, 11, ';').put(11, 11, ';');
+  g.put(12, 12, 'M');
+});
+
+/* ------------------------------------------------------------------ */
+/* Night 2: the old graveyard                                           */
+/* ------------------------------------------------------------------ */
+
+/** Open graves on raised ground: hands wait in them, and one holds silver. */
+export const GY_GRAVES = piece(32, (g) => {
+  g.box(0, 31, 11, 12, '#');
+  for (const x of [5, 12, 20, 27]) g.box(x, x + 1, 11, 12, '.');
+  g.put(5, 12, 'z').put(13, 12, 'S').put(20, 12, 'z').put(28, 12, 'z');
+  g.put(16, 10, 'L').put(9, 6, 'b');
+});
+
+/** A fog bank over a field of hands: you only see them close up. */
+export const GY_FOG = piece(32, (g) => {
+  for (const x of [6, 10, 14, 18, 22, 26]) g.put(x, 12, 'z');
+  g.row(4, 5, 11, '-').row(7, 10, 9, '-').row(13, 16, 9, '-').row(19, 22, 9, '-').row(25, 27, 11, '-');
+  g.put(15, 8, 'h');
+  g.zone('fog', 3, 9, 28, 12); // ground fog, over the hands
+});
+
+/** Across a spike pit on planks you only see by lightning. */
+export const GY_LIGHTNING = piece(32, (g) => {
+  g.put(1, 12, 'L');
+  g.row(3, 28, 12, '^');
+  for (let x = 4; x <= 25; x += 3) g.row(x, x + 1, 11, '%');
+  g.put(16, 8, 'S');
+});
+
+/** The night's gate: a crypt with a cracked door. Bruno breaks in; the Giant's page is inside. */
+export const GY_CRYPT = piece(16, (g) => {
+  g.row(4, 12, 6, '#');
+  g.col(4, 7, 8, '#');
+  g.box(4, 5, 9, 12, 'X');
+  g.col(12, 7, 10, '#');
+  g.put(8, 12, 'M').put(10, 12, 'z');
+});
+
+/* ------------------------------------------------------------------ */
+/* Night 3: Maple Drive (suburb)                                        */
+/* ------------------------------------------------------------------ */
+
+/** Over the rooftops: three houses, a chimney, and ladders if you fall between them. */
+export const SB_ROOFTOPS = piece(32, (g) => {
+  g.row(1, 2, 11, '-'); // the fence
+  g.box(3, 9, 9, 12, '#');
+  g.col(11, 8, 12, 'H');
+  g.box(12, 18, 8, 12, '#');
+  g.col(15, 6, 7, '|'); // chimney
+  g.col(20, 10, 12, 'H');
+  g.box(21, 27, 10, 12, '#');
+  g.put(6, 8, 'S').put(17, 7, 'S').put(10, 12, 'r').put(19, 12, 'r').put(14, 4, 'b').put(30, 12, 'L');
+});
+
+/** A lawn of sprinklers: they spray in turn and knock you back, so pick your moment. */
+export const SB_SPRINKLERS = piece(32, (g) => {
+  [7, 13, 19, 25].forEach((x, i) => g.zone('sprinkler', x, 12, x, 12, { phase: i * 0.8 }));
+  g.put(16, 12, 'h').put(10, 9, 'S').row(9, 11, 10, '-');
+  g.put(2, 12, ',').put(29, 12, ';');
+});
+
+/** The garage: push the crate to climb the workbench wall, then only Pip fits through the vent to the Wolfman's page. */
+export const SB_GARAGE = piece(32, (g) => {
+  g.row(6, 25, 6, '#'); // roof
+  g.col(6, 7, 10, '#'); // front wall, open at the bottom
+  g.put(12, 12, 'C');
+  g.col(16, 10, 12, '#'); // the workbench wall
+  g.col(25, 7, 11, '#');
+  g.put(25, 12, 'v');
+  g.put(28, 12, 'M').put(20, 12, 'r');
+});
+
+/* ------------------------------------------------------------------ */
+/* Night 4: under the museum (sewer)                                    */
+/* ------------------------------------------------------------------ */
+
+/** A rotting boardwalk over slime and spikes: keep moving, it gives way behind you. */
+export const SW_BOARDWALK = piece(32, (g) => {
+  g.row(4, 27, 13, '^');
+  g.row(4, 27, 12, '~');
+  g.row(3, 28, 11, '=');
+  g.put(16, 9, 'S').put(12, 12, 'f').put(30, 12, 'L');
+});
+
+/** Climb out as the slime rises behind you. */
+export const SW_FLOOD = piece(32, (g) => {
+  g.put(1, 12, 'L');
+  g.col(4, 8, 12, 'H');
+  g.row(5, 9, 8, '-');
+  g.row(11, 14, 6, '-');
+  g.row(15, 23, 4, '#');
+  g.put(19, 3, 'S');
+  g.zone('flood', 2, 3, 23, 12, { speed: 12 });
+});
+
+/** Pipe works: Bruno breaks the collapsed culvert, a crawl under the pipes, then Pip through the vent to the Mummy's page. */
+export const SW_PIPES = piece(32, (g) => {
+  g.col(8, 0, 8, '#');
+  g.box(8, 8, 9, 12, 'X');
+  g.row(12, 17, 11, '#');
+  g.put(14, 12, 'r');
+  g.col(21, 0, 11, '#');
+  g.put(21, 12, 'v');
+  g.put(25, 12, 'M').put(28, 12, 'L');
+  g.put(3, 11, ';').put(18, 12, ';');
+});
+
+/* ------------------------------------------------------------------ */
+/* Night 5: the storm drain                                             */
+/* ------------------------------------------------------------------ */
+
+/** A channel against the current, with islands to catch your breath on. */
+export const DR_CURRENT = piece(32, (g) => {
+  g.row(2, 29, 12, '~');
+  g.box(9, 10, 11, 12, '#').box(19, 20, 11, 12, '#');
+  g.put(10, 10, 'f').put(24, 12, 'f').put(15, 8, 'S');
+  g.zone('current', 2, 12, 29, 12, { force: -50 });
+});
+
+/** The channel floods in surges: run between the pillars while it's calm. */
+export const DR_SURGE = piece(32, (g) => {
+  g.put(1, 12, 'L');
+  for (const x of [7, 16, 25]) g.row(x - 1, x, 10, '-').box(x + 1, x + 2, 8, 12, '#');
+  g.put(17, 7, 'h');
+  g.zone('surge', 3, 9, 30, 12, { dir: -1 });
+});
+
+/** The outflow: Bruno breaks the fallen grate, Pip squeezes through the vent to the Gill creature's page. */
+export const DR_OUTFLOW = piece(32, (g) => {
+  g.col(10, 0, 8, '#');
+  g.box(10, 10, 9, 12, 'X');
+  g.row(13, 17, 10, '-');
+  g.put(15, 9, 'S');
+  g.col(22, 0, 11, '#');
+  g.put(22, 12, 'v');
+  g.put(26, 12, 'M').put(29, 12, 'L');
+});
+
+/* ------------------------------------------------------------------ */
+/* Shared                                                               */
+/* ------------------------------------------------------------------ */
+
+const E = '................';
+const G = '################';
+/** The secret room from segments.ts, with a field-notes page in it. */
+export const SECRET_NOTES: Seg = seg([E, E, '..############..', '..#..........#..', '..#.S..n...S.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '...---..........', E, E, G, G]);

@@ -38,7 +38,7 @@ export function overlaps(a: { x: number; y: number; w: number; h: number }, b: {
 /** A ladder's topmost tile behaves like a one-way platform so you can stand on it. */
 function isPlatformTop(map: TileMap, tx: number, ty: number): boolean {
   const k = map.kindAt(tx, ty);
-  return k === 'oneway' || (k === 'ladder' && map.kindAt(tx, ty - 1) !== 'ladder');
+  return k === 'oneway' || k === 'phantom' || (k === 'ladder' && map.kindAt(tx, ty - 1) !== 'ladder');
 }
 
 /** True when a one-way platform top lies in (yFrom, yTo] for the body's bottom edge. */
@@ -128,7 +128,7 @@ export function groundAhead(b: Body, map: TileMap, dir: number): boolean {
   const x = dir > 0 ? b.x + b.w + 1 : b.x - 1;
   const y = b.y + b.h + 1;
   const k = map.kindAtPx(x, y);
-  return k === 'solid' || k === 'oneway' || k === 'cracked' || k === 'vent';
+  return k === 'solid' || k === 'oneway' || k === 'phantom' || k === 'cracked' || k === 'crumble' || k === 'vent';
 }
 
 export function wallAhead(b: Body, map: TileMap, dir: number): boolean {

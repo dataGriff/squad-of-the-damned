@@ -3,11 +3,13 @@
 **Theme** graveyard · **Boss** The Stitched Giant · **Song** `night2` · **Required** Casey, Bruno
 
 ## Beats
-1. Lychgate, lamp. Zombie hands pop out of the turf when you get close — jump over them, or stand back and shoot.
-2. Ladder up the mausoleum wall (`LADDER_WALL`), bats on the far side.
-3. Lamp. **Cracked wall** (`CRACKED`): five tiles of fractured stone. Only Bruno's punch breaks it.
-4. More hands. **Crate ledge** (`CRATE_LEDGE`): push the crate to the wall and climb to the Giant's page.
-5. Spike pit, lamp, silver cache, final hands field, arena under the big oak.
+1. Lychgate, lamp.
+2. **Open graves** (`GY_GRAVES`): raised ground with graves dug into it. A hand waits in three of them; one holds silver. Lamp.
+3. **The crypt** (`GY_CRYPT`): a cracked door that only Bruno's punch breaks. The Giant's page is inside, with a hand.
+4. Bats.
+5. **Fog bank** (`GY_FOG`): ground fog over a field of hands, thinning only right around you. Planks above for the careful.
+6. **Lightning bridge** (`GY_LIGHTNING`): a spike pit crossed on planks you only see in a lightning flash, plus their faint outline. Lamp before it.
+7. Secret room (field notes: *Hands* page), arena under the big oak.
 
 ## Gimmick
 Bruno's turn: two Bruno-shaped obstacles in a row. The crate is also the first physics object, so players learn he pushes by walking into it.

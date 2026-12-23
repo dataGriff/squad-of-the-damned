@@ -3,14 +3,13 @@
 **Theme** mansion · **Boss** The Count · **Song** `night1` · **Required** Mo, Pip
 
 ## Beats
-1. Front lawn, lamp. Rats on the drive teach the slingshot (any kid can jump them).
-2. Porch steps (`STEPS`): one-way platforms, drop-through.
-3. Hall with bats: first flying enemy; bats swoop when you are level with them.
-4. Lamp. Dumbwaiter crawl (`CRAWL`): crouch under the ceiling, a rat waits inside.
-5. **The vent** (`VENT_PAGE`): a wall with a grate at the bottom. Only Pip fits. The Count's page is behind it. This is the night's gating moment and the first time the swap button matters.
-6. Heart on a ledge, spike pit, more bats.
-7. Secret room above two vents (field notes: *Bats* page, silver).
-8. Lamp, pillared ballroom, arena.
+1. Front hall, lamp.
+2. **The grand staircase** (`MN_STAIRS`): crumbling steps climb over a spiked floor to the gallery. Each step gives way a moment after you land on it, so keep climbing. Rat on the gallery, lamp.
+3. **The fireplace** (`MN_FIREPLACE`): only Pip fits through the grate. The Count's page is behind it. This is the night's gating moment, and the first time the swap button matters.
+4. Hall with bats: the first flying enemy.
+5. **The ballroom** (`MN_BALLROOM`): five rats under two chandeliers. From the balcony, shoot a chandelier and it lands on them. Heart on the balcony, lamp.
+6. **The library** (`MN_LIBRARY`): a ladder up to the gallery and across the reading room roof. Bruno can break the bookcase into the room for silver and a heart.
+7. Secret room above two vents (field notes: *Bats* page), then the ballroom arena.
 
 ## Gimmick
 Learning that the squad is one body with four shapes: the vent cannot be passed by anyone but Pip, so the swap is taught by a wall rather than a tutorial box.

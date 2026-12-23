@@ -25,6 +25,23 @@ with these docs; `test/levels.test.ts` checks the map actually enforces it.
 - **Arena** 16 tiles wide, camera locked, side walls seal when the boss wakes and open when it falls. The exit door opens only once `bossActive` is null.
 - **Knowledge gating** a boss takes damage from its weakness only after its page is collected (#36). Without the page the fight is survivable but unwinnable — the HUD shows a grey bar and the hits spark off, which is the cue to go find the page.
 
+## Set pieces (#71)
+
+Each night is built mostly from its own set pieces (`src/game/levels/setpieces.ts`), authored on a grid, and at most a third of its screens are shared segments (a test checks this). The mechanics behind them are in `src/game/setpieces.ts`:
+
+| Mechanic | Night | What it does |
+|---|---|---|
+| Crumbling floor `=` | 1, 4 | gives way 0.45 s after you stand on it, back 3 s later |
+| Chandelier `J` | 1 | shoot it from a balcony; it crushes whatever is below |
+| Fog (zone) | 2 | hides what is in it except close around you |
+| Phantom platform `%` | 2 | a one-way plank seen only in a lightning flash (and a faint outline) |
+| Sprinkler (zone) | 3 | sprays on a cycle and knocks you back, without damage |
+| Flood (zone) | 4 | slime rises behind you once you step in; under it, it hurts |
+| Current (zone) | 5 | pushes you one way while you're in the water |
+| Surge (zone) | 5 | the channel floods on a cycle; a rumble and `!` warn you |
+
+`src/game/levels/reach.ts` searches every level for where a kid can stand, using jump heights rounded down from the real physics, vents, ladders, crawl spaces and swapping. `test/reach.test.ts` fails if any page, lamp, exit or arena can't be reached. It treats moving parts as their steady state, so timing still needs a playtest.
+
 ## Segment vocabulary
 
 Nights are assembled from `src/game/levels/segments.ts`:

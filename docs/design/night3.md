@@ -3,11 +3,12 @@
 **Theme** suburb · **Boss** The Wolfman · **Song** `night3` · **Required** Casey, Pip, Bruno
 
 ## Beats
-1. Street, lamp, rats, spike pit, bats. Fast pace: this is the POC night polished (#25).
-2. Lamp. Crate ledge, then a **silver cache** — the night is about ammo.
-3. Rats, **vent** with the Wolfman's page behind it.
-4. High silver ledge (crate or Pip's double jump), lamp, steps, another silver cache.
-5. Secret room (*Rats* page), arena on the cul-de-sac.
+1. Street, lamp.
+2. **Rooftops** (`SB_ROOFTOPS`): up the fence and across three roofs and a chimney, with silver on top. Ladders if you fall between houses. Lamp.
+3. Rats on the pavement.
+4. **Sprinklers** (`SB_SPRINKLERS`): four garden sprinklers spray in turn and knock you back. Pick your moment.
+5. **The garage** (`SB_GARAGE`): push the crate to climb the workbench wall (Bruno, or Pip's double jump). Then only Pip fits through the vent to the Wolfman's page.
+6. Secret room (field notes: *Rats* page), arena on the cul-de-sac.
 
 ## Gimmick
 Resource management. Pebbles are infinite and useless against him; silver is finite (5 to start, +3 per cache). The level hands out exactly enough silver to win with a couple of misses, and the secret room tops you up.
