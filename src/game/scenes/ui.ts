@@ -342,6 +342,7 @@ export class AssistScene implements Scene {
     { label: 'FINALE TIMER', key: 'finaleTimer', values: [90, 150, 0], show: (v) => (v ? `${v}S` : 'OFF') },
     { label: 'BOSS HITS', key: 'halfBossHits', values: [false, true], show: (v) => (v ? 'HALF' : 'NORMAL') },
     { label: 'SOUND CAPTIONS', key: 'captions', values: [false, true], show: onOff },
+    { label: 'HINTS', key: 'hints', values: [true, false], show: onOff },
   ];
   constructor(private game: Game) {
     const rows = AssistScene.ROWS;

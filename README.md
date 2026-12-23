@@ -27,7 +27,7 @@ npm run dev        # http://localhost:5173
 | Charged shot | hold ability (Casey) | | |
 | Drop through platform | Down + jump | | |
 
-**Hold swap** to pick a kid instead of cycling. **Options → Assist** has game speed (100/85/70%), two extra hearts, infinite lives, a longer or no finale timer, half boss hits and on-screen captions for sound cues; none of it locks anything away. Keys are remappable in Options. Dev keys: **F3** death heatmap, **F9** start/stop GIF recording.
+**Hold swap** to pick a kid instead of cycling. **Options → Assist** has game speed (100/85/70%), two extra hearts, infinite lives, a longer or no finale timer, half boss hits and on-screen captions for sound cues; none of it locks anything away. If you seem stuck (three deaths in one spot, 45 seconds at a vent or crate with the wrong kid, or hits sparking off a boss whose page you haven't found) a hint names the kid or the page you need; turn hints off in Assist. Keys are remappable in Options. Dev keys: **F3** death heatmap, **F9** start/stop GIF recording.
 
 ## The squad
 

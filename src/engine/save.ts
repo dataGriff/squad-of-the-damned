@@ -28,13 +28,15 @@ export interface Assist {
   halfBossHits: boolean;
   /** Short on-screen captions for sound cues. */
   captions: boolean;
+  /** Hints when you seem stuck (#79). */
+  hints: boolean;
 }
 
-export const DEFAULT_ASSIST: Assist = { speed: 1, extraHearts: false, infiniteLives: false, finaleTimer: 90, halfBossHits: false, captions: false };
+export const DEFAULT_ASSIST: Assist = { speed: 1, extraHearts: false, infiniteLives: false, finaleTimer: 90, halfBossHits: false, captions: false, hints: true };
 
 /** True when any assist option is away from its default. */
 export function assistActive(a: Assist): boolean {
-  return (Object.keys(DEFAULT_ASSIST) as (keyof Assist)[]).some((k) => k !== 'captions' && a[k] !== DEFAULT_ASSIST[k]);
+  return (Object.keys(DEFAULT_ASSIST) as (keyof Assist)[]).some((k) => k !== 'captions' && k !== 'hints' && a[k] !== DEFAULT_ASSIST[k]);
 }
 
 export interface SaveData {

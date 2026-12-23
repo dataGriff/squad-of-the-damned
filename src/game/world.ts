@@ -45,6 +45,8 @@ export interface WorldEvents {
   onPage(id: string): void;
   onCheckpoint(index: number): void;
   onSeal(count: number, total: number): void;
+  /** A hit sparked off a boss (#79): with `pageMissing` when its manual page is the reason. */
+  onBossShrug?(id: string, name: string, pageMissing: boolean): void;
 }
 
 export interface Player extends Entity {

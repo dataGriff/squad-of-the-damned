@@ -159,6 +159,18 @@ function shotTable(c: Capturer): Record<string, () => void> {
       audio.play('thunder');
       c.step(10);
     },
+    hint: () => {
+      // stand at Night 1's vent as Casey until the hint comes up (#79)
+      night(0, 0);
+      const d = (g.scene as NightScene).debug;
+      let vx = 0;
+      for (let tx = 0; tx < d.map.width && !vx; tx++) if (d.map.kindAt(tx, 13) === 'vent') vx = tx * 16;
+      d.player.respawn(vx - 40, 208);
+      d.world.camera.snapTo(vx - 40, 120, 1);
+      d.player.invuln = 1e9; // the rats would rather it were a death hint
+      c.step(46 * 60);
+      d.player.invuln = 0; // and stop the invulnerable flicker for the picture
+    },
     'game-over': () => {
       night(0, 0.1);
       g.push(new GameOverScene(g, () => {}));

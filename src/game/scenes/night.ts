@@ -31,7 +31,10 @@ import { PAGE_BY_ID } from '../manual';
 import { GameOverScene, HubScene, PauseScene, WinScene } from './ui';
 import { StoryScene } from './story';
 import { CHAPTERS, afterChapter } from '../story';
-import { write } from '../design/type';
+import { write, wrapTo } from '../design/type';
+import { HintTracker, findGates, type Hint } from '../hints';
+import { HUD_H } from '../hud';
+import { prompt } from '../ui/prompt';
 import { SAFE } from '../design/layout';
 import { panel } from '../ui/panel';
 import { captions } from '../captions';
@@ -52,6 +55,8 @@ interface ArenaDef {
   cleared: boolean;
 }
 
+/** How long a hint stays up (#79). */
+const HINT_TIME = 6;
 /** Hold swap this long to open the kid picker (#78). */
 const PICKER_HOLD = 0.3;
 
@@ -67,6 +72,10 @@ export class NightScene implements Scene {
   private arenas: ArenaDef[] = [];
   private boss: Boss | null = null;
   private lives = 3;
+  /** Hints for when the player seems stuck (#79); one tracker per night, kept across respawns. */
+  private hints: HintTracker | null = null;
+  /** The hint on screen and how long it has left. */
+  private bubble: { hint: Hint; t: number } | null = null;
   /** Seconds the swap button has been held (#78). */
   private swapHeld = 0;
   /** The swap picker's highlighted kid (index in KID_ORDER), or null when closed. */
@@ -136,6 +145,11 @@ export class NightScene implements Scene {
     if (this.map.props.water) this.world.waterLevel = (this.map.height - 5) * TILE;
     this.camera.snapTo(this.player.centerX, this.player.centerY, 1);
     this.timer = this.finaleSeconds();
+    if (!this.hints) {
+      const tiles: { kind: string; x: number; y: number }[] = [];
+      for (let ty = 0; ty < this.map.height; ty++) for (let tx = 0; tx < this.map.width; tx++) tiles.push({ kind: this.map.kindAt(tx, ty), x: tx * TILE + 8, y: ty * TILE + 8 });
+      this.hints = new HintTracker(findGates(tiles, this.map.objects));
+    }
     this.state = 'intro';
     this.stateT = 0;
     this.drainT = -1;
@@ -169,6 +183,14 @@ export class NightScene implements Scene {
       onPlayerDeath: () => {
         this.state = 'dying';
         this.stateT = 0;
+        const p = this.player;
+        const page = this.boss ? PAGE_BY_ID[this.boss.id] : undefined;
+        const boss = this.boss ? { id: this.boss.id, name: this.boss.name, hasPage: this.game.save.hasPage(this.boss.id), weakness: page ? page.weaknessText : '' } : undefined;
+        const hazard = [-2, -1, 0, 1, 2].some((dx) => [-1, 0, 1].some((dy) => ['spike', 'water'].includes(this.map.kindAtPx(p.centerX + dx * TILE, p.centerY + dy * TILE))));
+        this.showHint(this.hints?.death(p.centerX, p.centerY, this.squad.active, { boss, hazard }) ?? null);
+      },
+      onBossShrug: (id: string, name: string, pageMissing: boolean) => {
+        this.showHint(this.hints?.shrug(id, name, pageMissing, this.player.centerX, this.player.centerY) ?? null);
       },
       onLevelComplete: () => {
         this.state = 'cleared';
@@ -371,6 +393,8 @@ export class NightScene implements Scene {
     }
     this.world.update(dt);
     this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt);
+    this.showHint(this.hints?.tick(dt, this.player.centerX, this.player.centerY, this.squad.active) ?? null);
+    if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if (this.theme === 'graveyard' || this.theme === 'drain') {
       const s = this.storm.update(dt);
       if (s.thunder) audio.play('thunder');
@@ -436,6 +460,7 @@ export class NightScene implements Scene {
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
     drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, prompts: this.game.prompts });
     if (this.boss) this.boss.drawHud(r);
+    if (this.bubble) this.drawHint(r, cam);
     if (this.picker !== null) this.drawPicker(r);
     const cx = SCREEN_W / 2;
     if (this.opts.demo) write(r, 'label', 'DEMO - PRESS ANY KEY', cx, SAFE.y + SAFE.h - 8, { align: 'center', colour: Math.floor(this.world.time * 2) % 2 ? 'text' : 'textDim' });
@@ -481,6 +506,39 @@ export class NightScene implements Scene {
     }
     r.ctx.globalAlpha = 1;
     r.text(`DEATHS: ${deaths.length}`, 4, 20, 'danger');
+  }
+
+  /** Put a hint up for six seconds, unless hints are off or this is the attract-mode demo. */
+  private showHint(h: Hint | null): void {
+    if (h && !this.opts.demo && this.game.save.data.options.assist.hints) this.bubble = { hint: h, t: HINT_TIME };
+  }
+
+  /** A speech bubble above the active kid (below, near the top), kept inside the safe area. */
+  private drawHint(r: Renderer, cam: { x: number; y: number }): void {
+    const h = this.bubble!.hint;
+    const w = 176;
+    const lines = wrapTo('body', h.text, w - 12);
+    const promptH = h.prompt ? 13 : 0;
+    const bh = 7 + promptH + lines.length * 10 + 3;
+    const px = Math.round(this.player.centerX - cam.x);
+    const top = Math.round(this.player.body.y - cam.y);
+    const x = Math.max(SAFE.x, Math.min(SAFE.x + SAFE.w - w, px - w / 2));
+    let y = top - bh - 6;
+    const below = y < HUD_H + 4;
+    if (below) y = Math.min(SAFE.y + SAFE.h - bh, top + this.player.body.h + 6);
+    r.box(x, y, w, bh, 'panel');
+    // the tail points at the kid
+    const tx = Math.max(x + 6, Math.min(x + w - 9, px - 1));
+    for (let i = 0; i < 3; i++) {
+      const ty = below ? y - 1 - i : y + bh + i;
+      r.rect(tx + i, ty, 3 - i, 1, 'border');
+    }
+    let ly = y + 6;
+    if (h.prompt) {
+      prompt(r, this.game.prompts, h.prompt.action, h.prompt.label, x + 6, ly + 1, { style: 'body' });
+      ly += promptH;
+    }
+    lines.forEach((l, i) => write(r, 'bodySoft', l, x + 6, ly + i * 10));
   }
 
   /** Swap picker: left/right choose, releasing swap picks; START closes it unchanged. */

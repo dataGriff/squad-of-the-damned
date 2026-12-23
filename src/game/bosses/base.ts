@@ -86,6 +86,7 @@ export abstract class Boss implements Damageable {
     }
     world.particles.burst(fromX < this.centerX ? this.body.x : this.body.x + this.body.w, this.centerY, 'lightGrey', 3, 40);
     audio.play('tick');
+    world.events.onBossShrug?.(this.id, this.name, !hasPage);
     return false;
   }
   /** Hook for bosses that react to specific hit kinds (stun, wet, etc.). */
