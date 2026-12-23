@@ -15,7 +15,9 @@
 Learning that the squad is one body with four shapes: the vent cannot be passed by anyone but Pip, so the swap is taught by a wall rather than a tutorial box.
 
 ## Boss: The Count
-Phase 1 floats and swoops across the arena after a cape telegraph (`!`). Garlic bombs do nothing until the page is found; after that a bomb stuns him for 2.5 s and *anything* hurts while he is dazed ("stun him then hit hard"). Phase 2 (below half) he scatters into four bats for a few seconds — kill them or wait him out — then reforms and swoops faster.
+Phase 1 floats and swoops across the arena after a cape telegraph (`!`). Garlic bombs do nothing until the page is found; after that a bomb stuns him for 2.5 s and *anything* hurts while he is dazed ("stun him then hit hard"). Phase 2 (below two-thirds) he scatters into four bats for a few seconds — kill them or wait him out — then reforms and swoops faster.
+
+**Phase 3 (below a third, #76): the candles.** He raises his arms (`!`) and blows out the three candlesticks with a gust that pushes you back, and the arena goes dark. Only a small circle around you is lit, and he is two red eyes. In the dark nothing touches him. Casey relights a candle with a shot; in its light a garlic bomb stuns him and anything hurts. Once two candles are burning again, he blows them out again.
 
 ## Signature enemy: suit of armour (#73)
 Stands among the suits of armour that are only props, until you pass it. Then it wakes, with eyes in the visor and a rattle, and marches. Shots spark off the steel, and the gallery and library floor are narrow, so swap to Bruno: one punch knocks it flat.

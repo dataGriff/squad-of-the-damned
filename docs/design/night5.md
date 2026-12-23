@@ -14,9 +14,11 @@
 Reading the manual *before* the fight: the page says "drain the water", and the arena has an obvious gate only Bruno can break. Without the page you can break the gate but the creature does not care.
 
 ## Boss: The Gill Creature
-Lurks at the surface, lunges out of the water at you, or spits three homing bubbles (pop them with any shot). Three punches from Bruno break the sluice; the water drains a row per second. Once drained **and the page is known** he is beached: flops along the floor, slow, permanently vulnerable. Phase 2 (below half) thrashes faster and spits while leaping.
+Lurks at the surface, lunges out of the water at you, or spits three homing bubbles (pop them with any shot). Three punches from Bruno break the sluice; the water drains a row per second. Once drained **and the page is known** he is beached: flops along the floor, slow, permanently vulnerable. Phase 2 (below two-thirds) thrashes faster and spits while leaping.
 
 Clearing Night 5 unlocks *Midnight: The Portal* in the treehouse.
+
+**Phase 3 (below a third, #76): the flood.** He hauls the sluice shut and it jams (rust bars across it), and the water floods back in, a row at a time. A winch appears on the high right ledge. Only Pip's hands fit it ("ONLY PIP FITS"), and there's a step up from the water. Once it's turned, Bruno can break the sluice again. Meanwhile he raises geysers under you: bubbles first, then a spout that hurts and throws you up.
 
 ## Signature enemy: eel (#73)
 Two eyes on the water. Come near the edge and it lunges out, which hurts. Then it sulks under the water for a second and a half, so you can bait it and cross. Pip's double jump clears it outright. Two eels sit in the current channel.

@@ -19,6 +19,7 @@ import { NIGHTS } from './game/levels/nights';
 import { MANUAL_PAGES } from './game/manual';
 import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
 import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
+import type { VampireCount } from './game/bosses';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
 import { displayGlyph } from './engine/display-font';
@@ -64,6 +65,16 @@ function shotTable(c: Capturer): Record<string, () => void> {
     d.player.respawn(a.x + 24, 208);
     d.world.camera.snapTo(a.x + 24, 120, 1);
     c.step(150);
+  };
+  /** A boss in its third phase (#76): `setup` runs once the phase has begun, then `frames` more pass. */
+  const phaseThree = (i: number, page: string, frames: number, setup: (d: NightScene['debug']) => void = () => {}) => {
+    bossFight(i, page);
+    const d = (g.scene as NightScene).debug;
+    d.player.invuln = 1e9;
+    d.boss!.machine.damage(d.boss!.machine.hp - 3);
+    setup(d);
+    c.step(frames);
+    d.player.invuln = 0;
   };
   return {
     title: () => {
@@ -136,6 +147,23 @@ function shotTable(c: Capturer): Record<string, () => void> {
     boss: () => bossFight(2, 'wolfman'),
     'boss-count': () => bossFight(0, 'vampire'),
     'boss-gill': () => bossFight(4, 'gill'),
+    // third phases (#76)
+    'boss3-count': () =>
+      phaseThree(0, 'vampire', 90, (d) => {
+        c.step(70); // the candles go out
+        (d.boss as VampireCount).candles[0].lit = true; // and Casey relights one
+      }),
+    'boss3-giant': () => phaseThree(1, 'giant', 150),
+    'boss3-wolfman': () => phaseThree(2, 'wolfman', 110),
+    'boss3-mummy': () =>
+      phaseThree(3, 'mummy', 1, (d) => {
+        for (let i = 0; i < 300 && !d.player.pinned; i++) c.step(1);
+        c.step(20);
+      }),
+    'boss3-gill': () =>
+      phaseThree(4, 'gill', 160, (d) => {
+        d.player.respawn(d.boss!.arenaX + 13 * 16 + 4, 80);
+      }),
     pause: () => {
       night(0, 0.1);
       c.press('pause');

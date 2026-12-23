@@ -164,6 +164,13 @@ export class Boulder implements Entity {
       world.camera.shake(2, 0.1);
       return;
     }
+    // gravestones and crates are cover (#76)
+    if (world.all<Entity & { body: Body }>('crate').some((c) => overlaps(this.body, c.body))) {
+      this.dead = true;
+      world.particles.burst(this.body.x + 5, this.body.y + 5, 'grey', 6, 70);
+      audio.play('break');
+      return;
+    }
     const p = world.player;
     if (overlaps(this.body, p)) {
       p.hurt(world, this.body.x);

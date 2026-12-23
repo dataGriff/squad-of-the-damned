@@ -68,6 +68,7 @@ export class Player implements IPlayer {
     this.invuln = 1;
     this.climbing = false;
     this.crouching = false;
+    this.pinned = false;
   }
 
   /** Would this kid fit where the player stands, upright or crouched? Changes nothing (the swap picker, #78). */
@@ -119,6 +120,8 @@ export class Player implements IPlayer {
     return true;
   }
 
+  /** Bound by the Mummy's bandages (#76). */
+  pinned = false;
   /** Extra horizontal speed for the next physics step only (currents, #71). */
   push = 0;
 
@@ -166,10 +169,11 @@ export class Player implements IPlayer {
     if (this.cooldown > 0) this.cooldown -= dt;
     if (this.abilityAnim > 0) this.abilityAnim -= dt;
     if (this.hitStun > 0) this.hitStun -= dt;
-    const stunned = this.hitStun > 0;
+    const stunned = this.hitStun > 0 || this.pinned;
+    if (this.pinned) b.vx = 0;
 
-    // --- swap (#14): not during hit-stun; kids who wouldn't fit here are skipped ---
-    if (input.pressed('swap') && !stunned && world.squad.swapFreeze === 0) {
+    // --- swap (#14): not during hit-stun; kids who wouldn't fit here are skipped. Pinned kids can swap (#76). ---
+    if (input.pressed('swap') && this.hitStun <= 0 && world.squad.swapFreeze === 0) {
       const squad = world.squad;
       const prev = squad.active;
       for (let i = 1; i < squad.unlocked.length; i++) {

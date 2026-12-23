@@ -14,7 +14,9 @@
 Everything learned so far, in water. Frogs can't turn mid-hop so you dodge by waiting.
 
 ## Boss: The Mummy
-Shuffles toward you. When you are level with him he winds up (`!`) and fires a bandage grapple across the arena; if it touches you it reels you in for a bite. Three valves hang in the arena: a pebble opens one for three seconds and water pours down. While he stands in the spray **and his page is known** he is soaked: slower, no grapple, vulnerable to anything. Phase 2 (below half) shuffles faster and reaches further.
+Shuffles toward you. When you are level with him he winds up (`!`) and fires a bandage grapple across the arena; if it touches you it reels you in for a bite. Three valves hang in the arena: a pebble opens one for three seconds and water pours down. While he stands in the spray **and his page is known** he is soaked: slower, no grapple, vulnerable to anything. Phase 2 (below two-thirds) shuffles faster and reaches further.
+
+**Phase 3 (below a third, #76): wrapped.** When you're on the floor with him, a bandage sweeps along the ground (`!`) and pins whoever it catches: no walking, no jumping. Swap, and the kid who steps out snaps the bandage. He staggers, open to anything, for a second and a half. Stay pinned for two and a half seconds and you get bitten and let go.
 
 ## Signature enemy: mummified rat (#73)
 Any hit knocks it into a heap of bandages that pulls itself back together two and a half seconds later. Only silver (Casey holding up, or a charged shot) or Mo's garlic keeps it down. One waits at the top of the flood climb and one in the crawl under the pipes.

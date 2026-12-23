@@ -305,9 +305,23 @@ export class Sluice implements Entity {
   hostile = true;
   broken = false;
   hp = 3;
+  /** Jammed shut until the winch is turned (the Gill creature's third phase, #76). */
+  locked = false;
   constructor(public x: number, public y: number, public w = 16, public h = 32) {}
+  /** Slammed shut again: whole, and jammed. */
+  repair(): void {
+    this.broken = false;
+    this.hostile = true;
+    this.hp = 3;
+    this.locked = true;
+  }
   hit(world: World, kind: string): boolean {
     if (this.broken || kind !== 'melee') return false;
+    if (this.locked) {
+      audio.play('tick');
+      world.particles.burst(this.x + 8, this.y + 16, 'lightGrey', 2, 30);
+      return true;
+    }
     this.hp--;
     audio.play('break');
     world.camera.shake(2, 0.1);
@@ -332,6 +346,7 @@ export class Sluice implements Entity {
   }
   draw(r: Renderer, cx: number, cy: number): void {
     r.sprite(this.broken ? A.SLUICE_BROKEN : A.SLUICE, A.SLUICE_PAL, this.x - cx, this.y - cy);
+    if (this.locked) for (let y = 6; y < 28; y += 8) r.rect(this.x + 2 - cx, this.y + y - cy, 12, 2, 'rust');
   }
 }
 

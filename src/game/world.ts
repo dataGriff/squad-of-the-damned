@@ -60,6 +60,8 @@ export interface Player extends Entity {
   shove(fromX: number, strength?: number): void;
   /** Extra horizontal speed for the next physics step only (currents, #71). */
   push: number;
+  /** Bound by the Mummy's bandages (#76): no moving or jumping, but the swap button still works. */
+  pinned: boolean;
   respawn(x: number, y: number): void;
   readonly centerX: number;
   readonly centerY: number;

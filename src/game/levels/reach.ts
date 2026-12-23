@@ -22,11 +22,11 @@ interface Jump {
   across: number;
 }
 
-const JUMP: Record<KidId, Jump> = {
+export const JUMP: Record<KidId, Jump> = {
   sling: { rise: 2, across: 3 },
   garlic: { rise: 2, across: 3 },
   big: { rise: 2, across: 2 },
-  little: { rise: 4, across: 4 }, // with the double jump
+  little: { rise: 3, across: 4 }, // with the double jump: about 54px measured
 };
 
 /** Body height in tiles standing up; every kid can crouch to one tile. */

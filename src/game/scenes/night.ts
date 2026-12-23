@@ -391,7 +391,8 @@ export class NightScene implements Scene {
     }
     // night 5: drain the arena once the sluice is broken
     const sluice = this.world.find<Sluice>('sluice');
-    if (sluice?.broken && this.drainT < 0) this.drainT = 0;
+    // (and again if the Gill creature floods it once more, #76)
+    if (sluice?.broken && (this.drainT < 0 || (this.drainT >= 4 && this.world.waterLevel !== null))) this.drainT = 0;
     if (this.drainT >= 0 && this.drainT < 4) {
       this.drainT += dt;
       const rowsDrained = Math.floor(this.drainT);
