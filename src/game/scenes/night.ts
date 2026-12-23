@@ -34,6 +34,8 @@ import { CHAPTERS, afterChapter } from '../story';
 import { write, wrapTo } from '../design/type';
 import { HintTracker, findGates, type Hint } from '../hints';
 import { CrumbleFloors } from '../setpieces';
+import { Keepsake, findCurtains } from '../gates';
+import { KEEPSAKES } from '../upgrades';
 import { HUD_H } from '../hud';
 import { prompt } from '../ui/prompt';
 import { SAFE } from '../design/layout';
@@ -93,6 +95,7 @@ export class NightScene implements Scene {
   private timer: number | null = null;
   private pagePopup: string | null = null;
   private popupT = 0;
+  private popupTitle: string | undefined;
   private theme: Theme = 'suburb';
   private demoSrc: Set<import('../../engine/input').Action> | null = null;
   private demoT = 0;
@@ -145,6 +148,7 @@ export class NightScene implements Scene {
     this.boss = null;
     this.world.bossActive = null;
     for (const o of this.map.objects) this.spawn(o);
+    for (const c of findCurtains(this.map)) this.world.add(c);
     for (const a of this.arenas) this.camera.lockZones.push({ x: a.x, y: a.y, w: a.w, h: a.h });
     // mark already-lit lamps
     for (const l of this.world.all<Lamp>('lamp')) if (l.index <= this.checkpoint) l.lit = true;
@@ -156,7 +160,7 @@ export class NightScene implements Scene {
     if (!this.hints) {
       const tiles: { kind: string; x: number; y: number }[] = [];
       for (let ty = 0; ty < this.map.height; ty++) for (let tx = 0; tx < this.map.width; tx++) tiles.push({ kind: this.map.kindAt(tx, ty), x: tx * TILE + 8, y: ty * TILE + 8 });
-      this.hints = new HintTracker(findGates(tiles, this.map.objects));
+      this.hints = new HintTracker(findGates(tiles, this.map.objects), [...this.game.save.data.upgrades]);
     }
     this.state = 'intro';
     this.stateT = 0;
@@ -182,6 +186,7 @@ export class NightScene implements Scene {
     if (obj) {
       // pages already collected don't respawn
       if (obj.kind === 'page' && this.game.save.hasPage((obj as unknown as { pageId: string }).pageId)) return;
+      if (obj instanceof Keepsake && this.game.save.data.keepsakes.includes(obj.id)) return;
       this.world.add(obj);
     }
   }
@@ -221,6 +226,14 @@ export class NightScene implements Scene {
       onPage: (id: string) => {
         if (this.game.save.addPage(id)) {
           this.pagePopup = PAGE_BY_ID[id]?.creature ?? id;
+          this.popupTitle = undefined;
+          this.popupT = 3;
+        }
+      },
+      onKeepsake: (id: string) => {
+        if (this.game.save.addKeepsake(id)) {
+          this.pagePopup = KEEPSAKES[id]?.name ?? id;
+          this.popupTitle = 'KEEPSAKE FOUND!';
           this.popupT = 3;
         }
       },
@@ -401,6 +414,17 @@ export class NightScene implements Scene {
       this.world.waterLevel = rowsDrained >= 3 ? null : (top + rowsDrained) * TILE;
     }
     this.world.update(dt);
+    // during a fight nobody leaves the arena, not even over the top of a wall Pip has climbed (#74)
+    for (const ar of this.arenas)
+      if (ar.started && !ar.cleared) {
+        const b = this.player.body;
+        const lo = ar.x + TILE;
+        const hi = ar.x + ar.w - TILE - b.w;
+        if (b.x < lo || b.x > hi) {
+          b.x = Math.max(lo, Math.min(hi, b.x));
+          b.vx = 0;
+        }
+      }
     this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt);
     this.showHint(this.hints?.tick(dt, this.player.centerX, this.player.centerY, this.squad.active) ?? null);
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
@@ -480,7 +504,7 @@ export class NightScene implements Scene {
     if (this.heatmap) this.drawHeatmap(r, cam.x, cam.y);
     // hit / swap flash
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
-    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, prompts: this.game.prompts });
+    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, popupTitle: this.popupTitle, prompts: this.game.prompts });
     if (this.boss) this.boss.drawHud(r);
     if (this.bubble) this.drawHint(r, cam);
     if (this.picker !== null) this.drawPicker(r);

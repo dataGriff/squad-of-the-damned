@@ -13,6 +13,7 @@ import type { MapObject } from '../engine/tilemap';
 import { rand } from '../engine/random';
 import { clock } from '../engine/clock';
 import { spawnSetPiece } from './setpieces';
+import { Keepsake, Latch } from './gates';
 
 abstract class Static implements Entity {
   abstract kind: string;
@@ -493,6 +494,12 @@ export function spawnObject(o: MapObject, nightPage: string): Entity | null {
       return new GiantAlly(o.x, o.y);
     case 'secret':
       return new Secret(o.x, o.y, o.w, o.h);
+    case 'latch':
+      return new Latch(Math.floor(o.x / TILE), Math.floor((o.y + o.h - 1) / TILE));
+    case 'keepsake':
+      return new Keepsake(o.x, o.y + o.h - 16, String(o.props.id ?? 'keepsake'));
+    case 'shaft':
+      return null; // only a marker for hints
     default:
       return spawnSetPiece(o);
   }

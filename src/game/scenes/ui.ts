@@ -1,5 +1,6 @@
 /** Title, hub, options, remap, manual, pause, game over, win (#30, #35, #44, #45, #47). */
 import type { Renderer } from '../../engine/render';
+import { KEEPSAKES, kidUpgrades } from '../upgrades';
 import { SCREEN_H, SCREEN_W } from '../../engine/constants';
 import { ACTIONS, rebindKey, type Action } from '../../engine/input';
 import { audio } from '../../engine/audio';
@@ -233,6 +234,10 @@ export class HubScene implements Scene {
       const inner = panel(r, box);
       this.nightMenu.draw(r, inner.x, inner.y, { valueX: inner.w - 8 });
       write(r, 'hint', '* = CLEARED', inner.x, inner.y + inner.h - 8);
+      // the highlighted night's keepsakes (#74): a reason to go back
+      const n = NIGHTS[this.nightMenu.index];
+      const ids = n ? nightKeepsakes(n) : [];
+      if (ids.length) write(r, 'label', `KEEPSAKES ${ids.filter((id) => this.game.save.data.keepsakes.includes(id)).length}/${ids.length}`, inner.x + inner.w, inner.y + inner.h - 8, { align: 'right' });
     } else {
       // the squad: who does what, two lines each
       const box = { x: SAFE.x, y: 56, w: SAFE.w, h: SAFE_BOTTOM - 16 - 56 };
@@ -243,8 +248,13 @@ export class HubScene implements Scene {
         const y = inner.y + i * 34;
         r.sprite(s, k.palette, inner.x + 8 - s.w / 2, y + 28 - s.h);
         write(r, 'heading', k.name, inner.x + 24, y);
-        paragraph(r, 'bodySoft', k.blurb, inner.x + 24, y + 12, inner.w - 24);
+        // the boss-taught upgrade (#74), or a gap waiting for it
+        const up = kidUpgrades(id, this.game.save.data.upgrades)[0];
+        if (up) write(r, 'label', `+ ${up.name}`, inner.x + inner.w, y, { align: 'right' });
+        else write(r, 'hint', '+ ???', inner.x + inner.w, y, { align: 'right' });
+        paragraph(r, 'bodySoft', up ? up.blurb : k.blurb, inner.x + 24, y + 12, inner.w - 24);
       });
+      write(r, 'label', `KEEPSAKES ${this.game.save.data.keepsakes.length}/${Object.keys(KEEPSAKES).length}`, inner.x, inner.y + inner.h - 8);
       prompt(r, this.game.prompts, 'pause', 'BACK', inner.x + inner.w, inner.y + inner.h - 8, { align: 'right' });
     }
   }
@@ -578,4 +588,9 @@ export class WinScene implements Scene {
       r.sprite(s, KIDS[id].palette, 60 + i * 36 + Math.sin(this.t + i) * 4, ground - s.h);
     });
   }
+}
+
+/** The keepsakes hidden in a night (#74), by id. */
+export function nightKeepsakes(n: { source: { objects?: { type: string; props?: Record<string, unknown> }[] } }): string[] {
+  return (n.source.objects ?? []).filter((o) => o.type === 'keepsake').map((o) => String(o.props?.id));
 }

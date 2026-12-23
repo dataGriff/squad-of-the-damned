@@ -11,6 +11,11 @@
  * Moving parts (crumbling floors, rising water, currents) are treated as
  * their steady state: crumbling floors and phantom platforms hold, water is
  * walkable, so timing is the player's job and the test's blind spot.
+ *
+ * Upgrade gates (#74) are shut unless the search is given the upgrade: with
+ * the ground pound Bruno drops through cracked floors, with the ricochet the
+ * latched gates are open, with the lingering cloud the bat curtains part, and
+ * with the wall jump Pip climbs any wall he can cling to.
  */
 import type { TileMap } from '../../engine/tilemap';
 import { KID_ORDER, KIDS, type KidId } from '../squad';
@@ -39,7 +44,8 @@ export interface ReachResult {
   can(x: number, y: number): boolean;
 }
 
-export function reachability(map: TileMap, kids: KidId[] = [...KID_ORDER]): ReachResult {
+export function reachability(map: TileMap, kids: KidId[] = [...KID_ORDER], upgrades: string[] = []): ReachResult {
+  const has = (u: string) => upgrades.includes(u);
   const W = map.width;
   const H = map.height;
   // off the sides is wall, above is sky, below the bottom row is a pit
@@ -51,14 +57,16 @@ export function reachability(map: TileMap, kids: KidId[] = [...KID_ORDER]): Reac
   const free = (x: number, y: number, k: KidId) => {
     const t = kind(x, y);
     if (isCrate(x, y)) return false;
-    if (t === 'solid' || t === 'crumble') return false;
+    if (t === 'solid' || t === 'crumble' || t === 'brittle') return false;
     if (t === 'vent') return KIDS[k].small;
+    if (t === 'gate') return has('ricochet');
+    if (t === 'curtain') return has('linger');
     return true; // empty, oneway platform, ladder, water, deco, spike (a hazard, but passable in the air), cracked (Bruno breaks it)
   };
   /** Something to stand on below (x, y). */
   const support = (x: number, y: number) => {
     const t = kind(x, y + 1);
-    return t === 'solid' || t === 'oneway' || t === 'crumble' || t === 'phantom' || t === 'cracked' || t === 'vent' || isCrate(x, y + 1) || (t === 'ladder' && kind(x, y) !== 'ladder');
+    return t === 'solid' || t === 'oneway' || t === 'crumble' || t === 'phantom' || t === 'cracked' || t === 'vent' || t === 'brittle' || t === 'gate' || t === 'curtain' || isCrate(x, y + 1) || (t === 'ladder' && kind(x, y) !== 'ladder');
   };
   const ladder = (x: number, y: number) => kind(x, y) === 'ladder';
   /** Room to stand (or crouch) with feet in (x, y). */
@@ -125,11 +133,17 @@ export function reachability(map: TileMap, kids: KidId[] = [...KID_ORDER]): Reac
     }
     // ladders: climb up and down
     for (const dy of [-1, 1]) if ((ladder(x, y) || ladder(x, y + dy)) && fits(x, y + dy, k) && (ladder(x, y + dy) || standable(x, y + dy, k))) push(x, y + dy, k);
-    // drop through a platform
-    if (kind(x, y + 1) === 'oneway' || kind(x, y + 1) === 'phantom') {
+    // drop through a platform, or (Bruno, with the ground pound) a cracked floor
+    if (kind(x, y + 1) === 'oneway' || kind(x, y + 1) === 'phantom' || (kind(x, y + 1) === 'brittle' && k === 'big' && has('pound'))) {
       const ly = land(x, y + 2, k);
       if (ly !== null) push(x, ly, k);
     }
+    // Pip's wall jump: jump up beside a wall and cling to it, then climb it a tile at a time
+    if (k === 'little' && has('cling'))
+      for (let dy = 1; dy <= JUMP.little.rise; dy++) {
+        if (y - dy < 0 || !fits(x, y - dy, k)) break; // not up the map's edge into the sky
+        if (!free(x - 1, y - dy, k) || !free(x + 1, y - dy, k)) push(x, y - dy, k);
+      }
     // jumps: rise up to `rise` (limited by headroom), then land anywhere within reach
     const j = JUMP[k];
     const room = headroom(x, y, k) - 1; // tiles above the feet cell
@@ -163,8 +177,8 @@ export function objectCell(o: { x: number; y: number; w: number; h: number }): [
 }
 
 /** Objects the player must be able to get to, by type, and whether each is reachable (standing in or next to it). */
-export function unreachable(map: TileMap, types: string[] = ['page', 'lamp', 'exit', 'boss']): string[] {
-  const r = reachability(map);
+export function unreachable(map: TileMap, types: string[] = ['page', 'lamp', 'exit', 'boss'], upgrades: string[] = []): string[] {
+  const r = reachability(map, undefined, upgrades);
   const out: string[] = [];
   for (const t of types)
     for (const o of map.objectsOfType(t)) {

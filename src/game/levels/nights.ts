@@ -66,7 +66,7 @@ export const NIGHTS: NightDef[] = [
     page: 'vampire',
     song: 'night1',
     requiredKids: ['garlic', 'little'],
-    source: night('night1', 'mansion', [S.START, P.MN_STAIRS, P.MN_FIREPLACE, S.FLAT_BATS, P.MN_BALLROOM, P.MN_LIBRARY, P.SECRET_NOTES], S.ARENA_VAMPIRE, 'vampire', ['armour', 'bat']),
+    source: night('night1', 'mansion', [S.START, P.MN_STAIRS, P.MN_FIREPLACE, S.FLAT_BATS, P.MN_BALLROOM, P.MN_LIBRARY, P.MN_CELLAR, P.MN_LATCH, P.SECRET_NOTES], S.ARENA_VAMPIRE, 'vampire', ['armour', 'bat']),
   },
   {
     id: 'night2',
@@ -77,7 +77,7 @@ export const NIGHTS: NightDef[] = [
     page: 'giant',
     song: 'night2',
     requiredKids: ['sling', 'big'],
-    source: night('night2', 'graveyard', [S.START, P.GY_GRAVES, P.GY_CRYPT, S.FLAT_BATS, P.GY_FOG, P.GY_LIGHTNING, P.SECRET_NOTES], S.ARENA_GIANT, 'giant', ['ghost', 'hand']),
+    source: night('night2', 'graveyard', [S.START, P.GY_GRAVES, P.GY_CRYPT, S.FLAT_BATS, P.GY_FOG, P.GY_LIGHTNING, P.GY_SHAFT, P.GY_CURTAIN, P.SECRET_NOTES], S.ARENA_GIANT, 'giant', ['ghost', 'hand']),
   },
   {
     id: 'night3',

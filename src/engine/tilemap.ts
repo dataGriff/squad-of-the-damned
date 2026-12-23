@@ -19,7 +19,13 @@ export type TileKind =
   /** Solid until stood on, then falls away and comes back (#71). */
   | 'crumble'
   /** A one-way platform only seen in a lightning flash (#71). */
-  | 'phantom';
+  | 'phantom'
+  /** A cracked floor only Bruno's ground pound breaks (#74). */
+  | 'brittle'
+  /** Iron bars a latch lifts (#74). */
+  | 'gate'
+  /** Roosting bats that part for lingering garlic (#74). */
+  | 'curtain';
 
 /** Fixed gid → kind mapping of the core tileset (firstgid = 1). */
 export const CORE_TILESET: { kind: TileKind; name: string }[] = [
@@ -40,6 +46,9 @@ export const CORE_TILESET: { kind: TileKind; name: string }[] = [
   { kind: 'empty', name: 'bg' }, // 15 (background dressing, no art of its own)
   { kind: 'crumble', name: 'crumble' }, // 16
   { kind: 'phantom', name: 'phantom' }, // 17
+  { kind: 'brittle', name: 'brittle' }, // 18
+  { kind: 'gate', name: 'gate' }, // 19
+  { kind: 'curtain', name: 'curtain' }, // 20
 ];
 
 export interface TiledProperty {
@@ -187,7 +196,7 @@ export class TileMap {
     this.kinds[i] = this.kindOfGid(gid);
   }
   isSolidKind(k: TileKind, small = false): boolean {
-    return k === 'solid' || k === 'cracked' || k === 'crumble' || (k === 'vent' && !small);
+    return k === 'solid' || k === 'cracked' || k === 'crumble' || k === 'brittle' || k === 'gate' || k === 'curtain' || (k === 'vent' && !small);
   }
   /** True if any solid tile overlaps the pixel rect. */
   rectSolid(x: number, y: number, w: number, h: number, small = false): boolean {
@@ -252,6 +261,10 @@ export const CHAR_TO_GID: Record<string, number> = {
   '|': 14,
   '=': 16,
   '%': 17,
+  // upgrade gates (#74)
+  x: 18,
+  I: 19,
+  '&': 20,
   '.': 0,
   ' ': 0,
 };
@@ -286,6 +299,10 @@ export const CHAR_TO_OBJECT: Record<string, { type: string; w: number; h: number
   c: { type: 'crow', w: 16, h: 16 },
   m: { type: 'mumrat', w: 16, h: 16 },
   e: { type: 'eel', w: 16, h: 16 },
+  // upgrade gates (#74): a latch that lifts iron bars, and the foot of a wall-jump shaft (for hints).
+  // Keepsakes carry an id, so set pieces place them as zones.
+  R: { type: 'latch', w: 16, h: 16 },
+  w: { type: 'shaft', w: 16, h: 16 },
 };
 
 /** Tiles under object characters: an eel ('e') lives in water. */

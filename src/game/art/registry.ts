@@ -16,6 +16,7 @@ import { KID_PORTRAITS, KID_SHEETS, PORTRAIT_DIM_PAL } from './kids';
 import * as M from './monsters';
 import * as SG from './signature';
 import { ARENA_ART } from '../bosses/arena';
+import { GATE_ART } from '../gates';
 import * as I from './items';
 import * as C from './icons';
 import * as SC from './scenery';
@@ -118,6 +119,8 @@ function itemArt(): ArtEntry[] {
     item('crate', [I.CRATE], [I.CRATE_PAL]),
     // boss third phases (#76)
     ...ARENA_ART.map((x) => item(x.id, x.sprites, [x.pal])),
+    // upgrade gates (#74)
+    ...GATE_ART.map((x) => item(x.id, x.sprites, [x.pal])),
     item('silver', I.SILVER.frames, [I.SILVER_PAL]),
     item('heart', [I.HEART], [I.HEART_PAL]),
     item('exit', [I.EXIT], [I.DOOR_PAL]),
@@ -154,6 +157,9 @@ const TILE_KINDS: Record<number, [ArtCategory, string]> = {
   13: ['tile', 'door'],
   16: ['tile', 'crumble'],
   17: ['tile', 'phantom'],
+  18: ['tile', 'brittle'],
+  19: ['item', 'gate'],
+  20: ['item', 'curtain'],
   6: ['hazard', 'spike'],
   8: ['hazard', 'water'],
 };

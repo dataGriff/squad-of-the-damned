@@ -14,6 +14,9 @@ export const SFX_CAPTIONS: Record<string, string> = {
   howl: 'A HOWL ECHOES',
   roar: 'A ROAR',
   portal: 'THE PORTAL HUMS',
+  gust: 'A GUST OF WIND',
+  flutter: 'BATS SCATTER',
+  latch: 'A LATCH CLANKS',
 };
 
 /** How long a caption stays up, in seconds. */

@@ -42,6 +42,21 @@ Each night is built mostly from its own set pieces (`src/game/levels/setpieces.t
 
 `src/game/levels/reach.ts` searches every level for where a kid can stand, using jump heights rounded down from the real physics, vents, ladders, crawl spaces and swapping. `test/reach.test.ts` fails if any page, lamp, exit or arena can't be reached. It treats moving parts as their steady state, so timing still needs a playtest.
 
+## Upgrades and their gates (#74)
+
+Each of the first four bosses teaches one kid a trick (`src/game/upgrades.ts`), and each trick opens a gate in a night that is already cleared. Behind every gate is a keepsake: four in all, counted on the treehouse squad screen and per night in the night list.
+
+| Upgrade | Kid | From | How | Its gate |
+|---|---|---|---|---|
+| Ricochet | Casey | The Count (1) | shots bounce once off a wall | the vault latch, Night 1 (`R` latch, `I` bars) |
+| Lingering cloud | Mo | The Giant (2) | the garlic cloud hangs for 2 s, stunning whatever wanders in | the bat crypt, Night 2 (`&` bats) |
+| Ground pound | Bruno | The Wolfman (3) | down in the air: drop hard, break cracked floors, stun what's close | the cellar, Night 1 (`x` cracked floor) |
+| Wall jump | Pip | The Mummy (4) | hold towards a wall in the air to cling, jump to kick off it | the mausoleum chimney, Night 2 (`w` marks its foot) |
+
+The trick is introduced by a panel at the end of its night's after-chapter. At a gate, a hint says how to use the trick once you have it, or who teaches it until then. Save v4 stores `upgrades` and `keepsakes`; a v3 save gets the upgrades for the nights it has cleared.
+
+`reach.ts` keeps every gate shut unless it is given the upgrade. `test/upgrades.test.ts` proves each keepsake is out of reach without its own upgrade (even with the other three) and in reach with it, and that every night can still be finished with no upgrades at all.
+
 ## Segment vocabulary
 
 Nights are assembled from `src/game/levels/segments.ts`:

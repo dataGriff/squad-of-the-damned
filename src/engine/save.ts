@@ -54,9 +54,16 @@ export interface SaveData {
   gameComplete: boolean;
   /** Story chapters already shown (#57), so each plays once per save. */
   storySeen: string[];
+  /** Squad upgrades earned from bosses (#74). */
+  upgrades: string[];
+  /** Keepsakes found behind upgrade gates (#74). */
+  keepsakes: string[];
 }
 
-export const SAVE_VERSION = 3;
+/** The upgrade each of the first four bosses gives (#74): kept here so a migration can grant it. */
+export const UPGRADE_FOR_NIGHT: Record<number, string> = { 1: 'ricochet', 2: 'linger', 3: 'pound', 4: 'cling' };
+
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'squad-of-the-damned';
 
 export const DEFAULT_OPTIONS: Options = {
@@ -82,6 +89,8 @@ export function defaultSave(): SaveData {
     giantAlly: false,
     gameComplete: false,
     storySeen: [],
+    upgrades: [],
+    keepsakes: [],
   };
 }
 
@@ -107,6 +116,12 @@ export function migrate(raw: unknown): SaveData {
     data = { ...data, storySeen: (data.nightsCleared ?? []).length ? ['intro'] : [] };
     v = 3;
   }
+  if (v < 4) {
+    // v3 had no upgrades: grant the ones for nights already cleared (#74)
+    const upgrades = (data.nightsCleared ?? []).map((n) => UPGRADE_FOR_NIGHT[n]).filter(Boolean);
+    data = { ...data, upgrades, keepsakes: [] };
+    v = 4;
+  }
   return {
     ...base,
     ...data,
@@ -115,6 +130,8 @@ export function migrate(raw: unknown): SaveData {
     nightsCleared: [...new Set(data.nightsCleared ?? [])],
     pages: [...new Set(data.pages ?? [])],
     storySeen: [...new Set(data.storySeen ?? [])],
+    upgrades: [...new Set(data.upgrades ?? [])],
+    keepsakes: [...new Set(data.keepsakes ?? [])],
   };
 }
 
@@ -142,9 +159,21 @@ export class SaveStore {
     this.data = defaultSave();
     this.kv?.removeItem(this.key);
   }
+  /** Clearing a night also earns its upgrade, if it has one (#74). */
   clearNight(id: number): void {
     if (!this.data.nightsCleared.includes(id)) this.data.nightsCleared.push(id);
+    const up = UPGRADE_FOR_NIGHT[id];
+    if (up && !this.data.upgrades.includes(up)) this.data.upgrades.push(up);
     this.save();
+  }
+  hasUpgrade(id: string): boolean {
+    return this.data.upgrades.includes(id);
+  }
+  addKeepsake(id: string): boolean {
+    if (this.data.keepsakes.includes(id)) return false;
+    this.data.keepsakes.push(id);
+    this.save();
+    return true;
   }
   addPage(id: string): boolean {
     if (this.data.pages.includes(id)) return false;

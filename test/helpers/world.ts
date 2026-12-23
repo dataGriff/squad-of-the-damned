@@ -9,6 +9,7 @@ import { Player } from '../../src/game/player';
 import { Squad, KIDS, type KidId } from '../../src/game/squad';
 import { spawnObject } from '../../src/game/objects';
 import { spawnEnemy } from '../../src/game/enemies/fodder';
+import { findCurtains } from '../../src/game/gates';
 
 export const DT = 1 / 60;
 
@@ -28,6 +29,7 @@ export function setupWorld(rows: string[], kid: KidId = 'sling', objects: LevelS
     const e = spawnObject(o, 'vampire') ?? spawnEnemy(o.type, o.x, o.y);
     if (e) world.add(e);
   }
+  for (const c of findCurtains(map)) world.add(c);
   const tick = (held: Action[] = [], n = 1) => {
     for (let i = 0; i < n; i++) {
       keys.clear();

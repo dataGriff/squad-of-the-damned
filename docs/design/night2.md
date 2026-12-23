@@ -9,7 +9,9 @@
 4. Bats.
 5. **Fog bank** (`GY_FOG`): ground fog over a field of hands, thinning only right around you. Planks above for the careful.
 6. **Lightning bridge** (`GY_LIGHTNING`): a spike pit crossed on planks you only see in a lightning flash, plus their faint outline. Lamp before it.
-7. Secret room (field notes: *Hands* page), arena under the big oak.
+7. **The mausoleum chimney** (`GY_SHAFT`, upgrade gate, #74): a shaft two tiles wide and nine tall to a sealed alcove. Only Pip's wall jump (from the Mummy, Night 4) climbs it. Up top: *the Giant's button* and silver.
+8. **The bat crypt** (`GY_CURTAIN`, upgrade gate, #74): a passage packed four tiles deep with roosting bats. Garlic scatters them, but they come back when the cloud is gone and push you out. A plain cloud lasts 0.6 s, too short to get across; Mo's lingering cloud (from this night's own boss) lasts 2 s. Inside: *a ghost's locket* and a heart.
+9. Secret room (field notes: *Hands* page), arena under the big oak.
 
 ## Gimmick
 Bruno's turn: two Bruno-shaped obstacles in a row. The crate is also the first physics object, so players learn he pushes by walking into it.

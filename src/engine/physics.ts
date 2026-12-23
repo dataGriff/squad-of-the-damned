@@ -128,7 +128,7 @@ export function groundAhead(b: Body, map: TileMap, dir: number): boolean {
   const x = dir > 0 ? b.x + b.w + 1 : b.x - 1;
   const y = b.y + b.h + 1;
   const k = map.kindAtPx(x, y);
-  return k === 'solid' || k === 'oneway' || k === 'phantom' || k === 'cracked' || k === 'crumble' || k === 'vent';
+  return k === 'solid' || k === 'oneway' || k === 'phantom' || k === 'cracked' || k === 'crumble' || k === 'vent' || k === 'brittle' || k === 'gate' || k === 'curtain';
 }
 
 export function wallAhead(b: Body, map: TileMap, dir: number): boolean {

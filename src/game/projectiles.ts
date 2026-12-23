@@ -16,7 +16,9 @@ export class Shot implements Entity {
   dead = false;
   body: Body;
   life = 1.2;
-  constructor(x: number, y: number, dir: number, public shot: ShotKind, speed: number) {
+  /** Has it bounced off a wall (Casey's ricochet, #74)? Latches only lift for these. */
+  rebounded = false;
+  constructor(x: number, y: number, dir: number, public shot: ShotKind, speed: number, public bounces = 0) {
     const s = shot === 'charged' ? 6 : 4;
     this.body = makeBody(x - s / 2, y - s / 2, s, s);
     this.body.vx = dir * speed;
@@ -26,11 +28,21 @@ export class Shot implements Entity {
   get y() { return this.body.y; }
   get w() { return this.body.w; }
   get h() { return this.body.h; }
+  get vx() { return this.body.vx; }
   update(world: World, dt: number): void {
     this.life -= dt;
     if (this.shot !== 'charged') applyGravity(this.body, dt, 0.15);
+    const vx = this.body.vx;
     stepBody(this.body, world.map, dt);
-    if (this.body.hitWall || this.body.onGround || this.body.hitCeiling || this.life <= 0) {
+    if (this.body.hitWall && this.bounces > 0 && this.life > 0) {
+      // ricochet (#74): straight back the way it came
+      this.bounces--;
+      this.rebounded = true;
+      this.body.vx = -vx;
+      this.body.vy = Math.min(this.body.vy, -20);
+      world.particles.burst(this.body.hitWall > 0 ? this.body.x + this.body.w : this.body.x, this.body.y + 2, 'yellow', 3, 40);
+      audio.play('tick');
+    } else if (this.body.hitWall || this.body.onGround || this.body.hitCeiling || this.life <= 0) {
       this.dead = true;
       world.particles.burst(this.body.x + 2, this.body.y + 2, 'lightGrey', 3, 40);
       return;
@@ -38,7 +50,7 @@ export class Shot implements Entity {
     for (const t of world.hittables(this.body.x, this.body.y, this.body.w, this.body.h)) {
       const dmgKind: Weakness | 'pebble' = this.shot === 'pebble' ? 'pebble' : 'silver';
       const dmg = this.shot === 'charged' ? 2 : 1;
-      if (t.hit(world, dmgKind, dmg, this.body.x)) {
+      if (t.hit(world, dmgKind, dmg, this.body.x, this)) {
         this.dead = true;
         world.particles.burst(this.body.x + 2, this.body.y + 2, this.shot === 'pebble' ? 'lightGrey' : 'white', 4, 60);
         return;
@@ -92,7 +104,7 @@ export class GarlicBomb implements Entity {
     this.dead = true;
     audio.play('bomb');
     world.camera.shake(2, 0.15);
-    world.add(new StunCloud(this.body.x + 4, this.body.y + 4));
+    world.add(new StunCloud(this.body.x + 4, this.body.y + 4, world.save.hasUpgrade('linger')));
   }
   draw(r: Renderer, cx: number, cy: number, alpha: number): void {
     const b = this.body;
@@ -108,29 +120,41 @@ export class StunCloud implements Entity {
   h = 40;
   x: number;
   y: number;
-  life = 0.6;
+  life: number;
   anim = new Animator({ puff: STUN_CLOUD }, 'puff');
   private applied = false;
-  constructor(cx: number, cy: number) {
+  /** Everything it has already stunned: a lingering cloud stuns each newcomer once. */
+  private touched = new Set<object>();
+  /** A plain cloud lasts 0.6 s; Mo's lingering cloud (#74) hangs for 2. */
+  static readonly LIFE = 0.6;
+  static readonly LINGER = 2;
+  constructor(cx: number, cy: number, public lingering = false) {
     this.x = cx - this.w / 2;
     this.y = cy - this.h / 2;
+    this.life = lingering ? StunCloud.LINGER : StunCloud.LIFE;
   }
   update(world: World, dt: number): void {
     this.anim.update(dt);
     this.life -= dt;
-    if (!this.applied) {
-      this.applied = true;
+    if (!this.applied || this.lingering) {
       for (const t of world.hittables(this.x, this.y, this.w, this.h)) {
+        if (this.touched.has(t)) continue;
+        this.touched.add(t);
         t.hit(world, 'garlic', 1, this.x + this.w / 2);
         t.stun?.(2.5);
       }
-      for (let i = 0; i < 8; i++) world.particles.sparkle(this.x + rand() * this.w, this.y + rand() * this.h, 'mint');
     }
+    if (!this.applied) {
+      this.applied = true;
+      for (let i = 0; i < 8; i++) world.particles.sparkle(this.x + rand() * this.w, this.y + rand() * this.h, 'mint');
+    } else if (this.lingering && rand() < dt * 6) world.particles.sparkle(this.x + rand() * this.w, this.y + rand() * this.h, 'mint');
     if (this.life <= 0) this.dead = true;
   }
   draw(r: Renderer, cx: number, cy: number): void {
     const s = this.anim.sprite;
     const pal = GARLIC_PAL;
+    // a lingering cloud thins out over its last half second
+    if (this.lingering && this.life < 0.5 && Math.floor(this.life * 20) % 2 === 0) return;
     for (let i = 0; i < 4; i++) {
       const ox = [0, 20, 10, 10][i];
       const oy = [10, 10, 0, 20][i];

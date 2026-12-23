@@ -31,12 +31,14 @@ npm run dev        # http://localhost:5173
 
 ## The squad
 
-| Kid | Ability |
-|---|---|
-| **Casey** | Slingshot. Pebbles are infinite; silver shot is limited and the only thing that hurts the Wolfman. Hold to charge. |
-| **Mo** | Garlic bombs on an arc; the cloud stuns everything in it. |
-| **Bruno** | Pushes crates, punches through cracked walls, breaks the sluice gate. |
-| **Pip** | Fits through vents, double jumps. |
+| Kid | Ability | Upgrade (beat this boss) |
+|---|---|---|
+| **Casey** | Slingshot. Pebbles are infinite; silver shot is limited and the only thing that hurts the Wolfman. Hold to charge. | Ricochet: shots bounce once off walls (the Count) |
+| **Mo** | Garlic bombs on an arc; the cloud stuns everything in it. | Lingering cloud: it hangs for 2 seconds (the Giant) |
+| **Bruno** | Pushes crates, punches through cracked walls, breaks the sluice gate. | Ground pound: down in the air breaks cracked floors (the Wolfman) |
+| **Pip** | Fits through vents, double jumps. | Wall jump: cling to walls and kick off them (the Mummy) |
+
+Each upgrade opens a gate in a night you've already cleared, with a keepsake behind it.
 
 The squad shares one HP pool. Swapping is instant with a freeze-frame and flash, and is refused if the new kid would not fit where you are standing.
 

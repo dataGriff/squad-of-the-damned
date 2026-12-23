@@ -10,7 +10,9 @@
  * - one-way platform, H ladder, X cracked wall, ^ spikes, v vent, ~ water,
  * = crumbling floor, % phantom platform, | pillar, , ; " decoration;
  * P player, L lamp, M boss page, n field-notes page, S silver, h heart,
- * r rat, b bat, z hand, f frog, C crate, J chandelier, K secret.
+ * r rat, b bat, z hand, f frog, C crate, J chandelier, K secret;
+ * upgrade gates (#74): x cracked floor, I iron bars, & bat curtain, R latch,
+ * w the foot of a wall-jump shaft. Keepsakes are zones (they carry an id).
  */
 import { ROWS, seg, type Seg } from './segments';
 
@@ -109,6 +111,28 @@ export const MN_FIREPLACE = piece(16, (g) => {
   g.put(12, 12, 'M');
 });
 
+/** Upgrade gate (#74, the ground pound): a raised floor with a cracked patch over a sealed cellar. */
+export const MN_CELLAR = piece(16, (g) => {
+  g.box(3, 12, 11, 12, '#');
+  g.box(5, 10, 12, 13, '.'); // the cellar
+  g.row(7, 8, 11, 'x');
+  g.put(4, 10, ';').put(11, 10, ';');
+  g.put(9, 13, 'S').put(5, 13, 'h');
+  g.zone('keepsake', 7, 13, 7, 13, { id: 'candlestick' });
+});
+
+/** Upgrade gate (#74, the ricochet): a vault behind iron bars. Its latch sits flush to a low wall, so only a shot bouncing back off that wall lifts it. */
+export const MN_LATCH = piece(16, (g) => {
+  g.col(1, 11, 12, '#');
+  g.put(2, 12, 'R');
+  g.row(5, 6, 11, '-');
+  g.row(8, 15, 9, '#'); // the vault
+  g.col(8, 10, 12, 'I');
+  g.col(15, 10, 12, '#');
+  g.put(10, 12, 'S');
+  g.zone('keepsake', 12, 12, 12, 12, { id: 'cufflink' });
+});
+
 /* ------------------------------------------------------------------ */
 /* Night 2: the old graveyard                                           */
 /* ------------------------------------------------------------------ */
@@ -144,6 +168,29 @@ export const GY_CRYPT = piece(16, (g) => {
   g.box(4, 5, 9, 12, 'X');
   g.col(12, 7, 10, '#');
   g.put(8, 12, 'M').put(10, 12, 'z');
+});
+
+/** Upgrade gate (#74, the wall jump): a mausoleum chimney, two tiles wide and nine tall, to a sealed alcove. */
+export const GY_SHAFT = piece(16, (g) => {
+  g.col(5, 1, 10, '#');
+  g.col(8, 1, 10, '#');
+  g.put(8, 2, '.').put(8, 3, '.'); // the way into the alcove
+  g.row(5, 13, 1, '#');
+  g.row(9, 12, 4, '#');
+  g.col(13, 1, 4, '#');
+  g.put(6, 12, 'w');
+  g.put(10, 3, 'S');
+  g.zone('keepsake', 11, 3, 11, 3, { id: 'button' });
+});
+
+/** Upgrade gate (#74, the lingering cloud): a crypt passage packed with roosting bats. */
+export const GY_CURTAIN = piece(16, (g) => {
+  g.row(1, 2, 11, '-');
+  g.row(4, 15, 9, '#');
+  g.box(4, 7, 10, 12, '&');
+  g.col(15, 10, 12, '#');
+  g.put(10, 12, 'h');
+  g.zone('keepsake', 12, 12, 12, 12, { id: 'locket' });
 });
 
 /* ------------------------------------------------------------------ */

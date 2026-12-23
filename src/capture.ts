@@ -20,6 +20,8 @@ import { MANUAL_PAGES } from './game/manual';
 import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
 import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
 import type { VampireCount } from './game/bosses';
+import { BatCurtain } from './game/gates';
+import { KIDS, type KidId } from './game/squad';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
 import { displayGlyph } from './engine/display-font';
@@ -76,6 +78,28 @@ function shotTable(c: Capturer): Record<string, () => void> {
     c.step(frames);
     d.player.invuln = 0;
   };
+  /** Night i with every upgrade (#74), the player as `kid` standing at tile (tx, ty) and the camera on it. */
+  const atGate = (i: number, kid: KidId, find: (d: NightScene['debug']) => [number, number], dx = 0) => {
+    g.save.data.upgrades = ['ricochet', 'linger', 'pound', 'cling'];
+    g.save.data.options.assist.hints = false; // the gate itself is the subject; hints have their own shots
+    night(i, 0);
+    const d = (g.scene as NightScene).debug;
+    const [tx, ty] = find(d);
+    d.player.respawn(tx * 16 + dx, (ty + 1) * 16);
+    if (!d.player.wear(d.world, KIDS[kid])) throw new Error(`${kid} doesn't fit at ${tx},${ty}`);
+    d.world.squad.swapTo(kid);
+    d.world.camera.snapTo(tx * 16 + 64, 120, 1);
+    c.step(4);
+    return d;
+  };
+  const tileWhere = (d: NightScene['debug'], kind: string): [number, number] => {
+    for (let tx = 0; tx < d.map.width; tx++) for (let ty = 0; ty < d.map.height; ty++) if (d.map.kindAt(tx, ty) === kind) return [tx, ty];
+    throw new Error(`no ${kind} tile`);
+  };
+  const objectAt = (d: NightScene['debug'], type: string): [number, number] => {
+    const o = d.map.objectsOfType(type)[0];
+    return [Math.floor(o.x / 16), Math.floor((o.y + o.h - 1) / 16)];
+  };
   return {
     title: () => {
       g.replace(new TitleScene(g));
@@ -113,6 +137,34 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.step(2);
       c.press('jump');
       c.step(20);
+    },
+    // upgrades earned (#74): each kid's trick on the squad screen, keepsakes counted
+    'hub-upgrades': () => {
+      g.save.data.nightsCleared = [1, 2, 3, 4];
+      g.save.data.upgrades = ['ricochet', 'linger', 'pound', 'cling'];
+      g.save.data.keepsakes = ['cufflink', 'locket'];
+      g.replace(new HubScene(g));
+      c.step(20);
+      c.press('down');
+      c.step(2);
+      c.press('jump');
+      c.step(20);
+    },
+    'hub-keepsakes': () => {
+      g.save.data.nightsCleared = [1, 2, 3, 4];
+      g.save.data.keepsakes = ['cufflink', 'locket'];
+      g.replace(new HubScene(g));
+      c.step(20);
+      c.press('jump');
+      c.step(20);
+    },
+    'story-upgrade': () => {
+      g.replace(new StoryScene(g, [CHAPTERS['after-night3']], () => {}));
+      c.step(10);
+      c.press('jump');
+      c.step(2);
+      c.press('jump');
+      c.step(200);
     },
     options: () => {
       g.replace(new HubScene(g));
@@ -211,6 +263,45 @@ function shotTable(c: Capturer): Record<string, () => void> {
       d.player.invuln = 0; // and stop the invulnerable flicker for the picture
     },
     // set pieces (#71): each placed by finding its object or tiles in the level
+    // upgrade gates (#74)
+    'gate-latch': () => {
+      // Casey shoots the wall behind the latch; the shot comes back and the bars lift
+      atGate(0, 'sling', (d) => objectAt(d, 'latch'), 40);
+      c.hold('left', 2);
+      c.release('left');
+      c.press('action');
+      c.step(30);
+    },
+    'gate-curtain': () => {
+      // Mo's lingering cloud: the bats circle while she walks through
+      const d = atGate(1, 'garlic', (d) => tileWhere(d, 'curtain'), -18);
+      c.hold('right', 2);
+      c.release('right');
+      c.press('action');
+      for (let i = 0; i < 90 && !d.world.entities.some((e) => e instanceof BatCurtain && e.open); i++) c.step(1);
+      c.hold('right', 24);
+      c.release('right');
+    },
+    'gate-cellar': () => {
+      // Bruno's ground pound, just through the cracked floor
+      const d = atGate(0, 'big', (d) => {
+        const [tx, ty] = tileWhere(d, 'brittle');
+        return [tx, ty - 1]; // standing on it
+      }, 1);
+      c.press('jump');
+      c.hold('jump', 12);
+      c.release('jump');
+      c.press('down');
+      for (let i = 0; i < 60 && d.player.pounding; i++) c.step(1);
+      c.step(3);
+    },
+    'gate-shaft': () => {
+      // Pip clinging halfway up the mausoleum chimney
+      const d = atGate(1, 'little', (d) => objectAt(d, 'shaft'), 2);
+      d.player.respawn(d.player.x, d.player.y + d.player.h - 5 * 16);
+      c.hold('left', 20);
+      c.release('left');
+    },
     'set-stairs': () => {
       night(0, 0);
       const d = (g.scene as NightScene).debug;

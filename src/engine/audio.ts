@@ -118,6 +118,11 @@ export const SFX: Record<string, SfxDef> = {
   thunder: { channel: 'noise', freq: [3, 1], duration: 1.6, volume: 0.9 },
   gust: { channel: 'noise', freq: [8, 2], duration: 0.6, slide: 'exp', volume: 0.6 },
   caw: { channel: 'pulse1', freq: [760, 420], duration: 0.16, slide: 'exp', duty: 0.25, volume: 0.5 },
+  // upgrades (#74)
+  pound: { channel: 'noise', freq: [2, 1], duration: 0.35, volume: 0.9 },
+  flutter: { channel: 'noise', freq: [10, 6], duration: 0.5, volume: 0.45 },
+  latch: { channel: 'pulse2', freq: [220, 220], duration: 0.25, arp: [0, 12, 7], duty: 0.25 },
+  keepsake: { channel: 'pulse1', freq: [523, 523], duration: 0.7, arp: [0, 7, 12, 16, 19, 24], duty: 0.5 },
 };
 
 export class AudioEngine {

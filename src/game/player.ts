@@ -69,6 +69,8 @@ export class Player implements IPlayer {
     this.climbing = false;
     this.crouching = false;
     this.pinned = false;
+    this.pounding = false;
+    this.cling = 0;
   }
 
   /** Would this kid fit where the player stands, upright or crouched? Changes nothing (the swap picker, #78). */
@@ -122,6 +124,15 @@ export class Player implements IPlayer {
 
   /** Bound by the Mummy's bandages (#76). */
   pinned = false;
+  /** Bruno's ground pound, on its way down (#74). */
+  pounding = false;
+  /** Pip clinging to a wall (#74): -1 left, 1 right, 0 not. */
+  cling = 0;
+  /** The wall Pip last touched, and how long a wall jump off it is still allowed. */
+  private wallSide = 0;
+  private wallCoyote = 0;
+  /** After a wall jump, a moment where the stick can't pull Pip straight back. */
+  private wallLock = 0;
   /** Extra horizontal speed for the next physics step only (currents, #71). */
   push = 0;
 
@@ -173,7 +184,7 @@ export class Player implements IPlayer {
     if (this.pinned) b.vx = 0;
 
     // --- swap (#14): not during hit-stun; kids who wouldn't fit here are skipped. Pinned kids can swap (#76). ---
-    if (input.pressed('swap') && this.hitStun <= 0 && world.squad.swapFreeze === 0) {
+    if (input.pressed('swap') && this.hitStun <= 0 && world.squad.swapFreeze === 0 && !this.pounding) {
       const squad = world.squad;
       const prev = squad.active;
       for (let i = 1; i < squad.unlocked.length; i++) {
@@ -246,14 +257,31 @@ export class Player implements IPlayer {
     if (this.charge > 0 && kid.ability === 'slingshot') speed *= 0.5;
     const target = ax * speed;
     const rate = (b.onGround ? (ax === 0 ? T.decel : T.accel) : T.accel * T.airControl) * dt;
-    if (!stunned || b.onGround) {
+    if (this.wallLock > 0) this.wallLock -= dt;
+    if (this.pounding) b.vx = 0;
+    else if ((!stunned || b.onGround) && this.wallLock <= 0) {
       if (b.vx < target) b.vx = Math.min(target, b.vx + rate);
       else if (b.vx > target) b.vx = Math.max(target, b.vx - rate);
     }
-    if (ax !== 0 && !stunned) {
+    if (ax !== 0 && !stunned && this.wallLock <= 0) {
       if (this.facing !== ax && b.onGround) world.particles.dust(this.centerX, b.y + b.h, this.facing);
       this.facing = ax;
     }
+
+    // --- Pip's wall cling (#74): hold towards a wall in the air to slide down it ---
+    const canCling = kid.ability === 'small' && world.save.hasUpgrade('cling') && !b.onGround && !this.climbing && !stunned;
+    let touch = 0;
+    if (canCling) {
+      if (map.rectSolid(b.x + b.w, b.y + 2, 1, b.h - 4, b.small)) touch = 1;
+      else if (map.rectSolid(b.x - 1, b.y + 2, 1, b.h - 4, b.small)) touch = -1;
+    }
+    const wasClinging = this.cling;
+    this.cling = touch !== 0 && input.axisX === touch && b.vy > -60 ? touch : 0;
+    if (this.cling && !wasClinging) world.particles.dust(this.cling > 0 ? b.x + b.w : b.x, b.y + 4, -this.cling);
+    if (touch) {
+      this.wallSide = touch;
+      this.wallCoyote = 0.1;
+    } else this.wallCoyote -= dt;
 
     // --- jump (#8): coyote, buffer, variable height, double jump (#18) ---
     if (b.onGround) {
@@ -272,6 +300,16 @@ export class Player implements IPlayer {
     } else if (this.buffer > 0 && !stunned && !this.crouching) {
       if (this.coyote > 0) {
         this.doJump(world, kid.jump);
+      } else if (canCling && this.wallCoyote > 0) {
+        // wall jump (#74): up and away from the wall
+        this.doJump(world, kid.jump);
+        b.vx = -this.wallSide * T.wallJumpX;
+        this.facing = -this.wallSide;
+        this.wallLock = T.wallJumpLock;
+        this.wallCoyote = 0;
+        this.cling = 0;
+        this.jumpsLeft = kid.doubleJump ? 1 : 0;
+        world.particles.dust(this.wallSide > 0 ? b.x + b.w : b.x, b.y + b.h - 4, -this.wallSide);
       } else if (this.jumpsLeft > 0 && input.pressed('jump')) {
         this.jumpsLeft--;
         this.doJump(world, kid.jump * 0.9);
@@ -289,11 +327,25 @@ export class Player implements IPlayer {
     // --- abilities (#15–#17) ---
     if (!stunned) this.ability(world, kid, dt);
 
+    // --- Bruno's ground pound (#74): down in the air ---
+    if (kid.ability === 'strength' && !stunned && !b.onGround && !this.climbing && !this.pounding && input.pressed('down') && world.save.hasUpgrade('pound')) {
+      this.pounding = true;
+      this.charge = 0;
+      b.vx = 0;
+      b.vy = Math.max(b.vy, T.poundSpeed);
+      audio.play('lob');
+    }
+
     // --- physics ---
     const vyBefore = b.vy;
     const inWater = map.rectHas(b.x, b.y + b.h / 2, b.w, b.h / 2, 'water');
     applyGravity(b, dt, inWater ? 0.4 : 1);
     if (inWater && b.vy > 80) b.vy = 80;
+    if (this.pounding) b.vy = Math.max(b.vy, T.poundSpeed);
+    if (this.cling) {
+      b.vy = Math.min(b.vy, T.wallSlide);
+      this.jumpsLeft = kid.doubleJump ? 1 : 0;
+    }
     // a current adds to this step's speed only; walls still stop it
     const pushed = this.push;
     this.push = 0;
@@ -304,7 +356,8 @@ export class Player implements IPlayer {
       if (b.vx !== 0) b.vx = own;
     } else stepBody(b, map, dt);
     if (b.dropThrough && !map.rectHas(b.x, b.y - 2, b.w, b.h + 4, 'oneway') && !map.rectHas(b.x, b.y - 2, b.w, b.h + 4, 'phantom')) b.dropThrough = false;
-    if (b.onGround && !this.wasOnGround && vyBefore > 120) {
+    if (this.pounding && (b.onGround || this.climbing)) this.land(world);
+    else if (b.onGround && !this.wasOnGround && vyBefore > 120) {
       audio.play('land');
       world.particles.dust(this.centerX, b.y + b.h, 0);
       this.landTime = 0.1;
@@ -341,6 +394,39 @@ export class Player implements IPlayer {
   private landTime = 0;
   private flipTime = 0;
 
+  /** A ground pound lands (#74): cracked floors under Bruno break and he drops through; anything else shakes. */
+  private land(world: World): void {
+    const b = this.body;
+    const map = world.map;
+    const ty = Math.floor((b.y + b.h + 1) / TILE);
+    let broke = false;
+    for (let tx = Math.floor(b.x / TILE); tx <= Math.floor((b.x + b.w - 1) / TILE); tx++) {
+      const k = map.kindAt(tx, ty);
+      if (k === 'brittle' || k === 'cracked') {
+        map.setTile(tx, ty, 0);
+        world.particles.burst(tx * TILE + 8, ty * TILE + 8, 'lightGrey', 12, 100);
+        broke = true;
+      }
+    }
+    world.camera.shake(broke ? 4 : 3, 0.2);
+    if (broke) {
+      // straight on through
+      audio.play('break');
+      b.onGround = false;
+      return;
+    }
+    this.pounding = false;
+    audio.play('pound');
+    world.particles.dust(this.centerX - 6, b.y + b.h, -1);
+    world.particles.dust(this.centerX + 6, b.y + b.h, 1);
+    this.landTime = 0.15;
+    // the shockwave stuns anything standing close
+    for (const t of world.hittables(b.x - 24, b.y + b.h - 16, b.w + 48, 18)) {
+      t.hit(world, 'melee', 1, this.centerX);
+      t.stun?.(1.5);
+    }
+  }
+
   private startClimb(b: Body): void {
     this.climbing = true;
     this.crouching = false;
@@ -373,14 +459,15 @@ export class Player implements IPlayer {
         }
         if (input.released('action') && this.cooldown <= 0) {
           const squad = world.squad;
+          const ricochet = world.save.hasUpgrade('ricochet') ? 1 : 0;
           if (this.charge >= T.chargeTime) {
-            world.add(new Shot(sx, sy, this.facing, 'charged', T.chargedSpeed));
+            world.add(new Shot(sx, sy, this.facing, 'charged', T.chargedSpeed, ricochet));
             world.camera.shake(1, 0.08);
           } else if (input.isDown('up') && squad.silver > 0) {
             squad.silver--;
-            world.add(new Shot(sx, sy, this.facing, 'silver', T.silverSpeed));
+            world.add(new Shot(sx, sy, this.facing, 'silver', T.silverSpeed, ricochet));
           } else {
-            world.add(new Shot(sx, sy, this.facing, 'pebble', T.pebbleSpeed));
+            world.add(new Shot(sx, sy, this.facing, 'pebble', T.pebbleSpeed, ricochet));
           }
           audio.play('shoot');
           this.charge = 0;
@@ -436,6 +523,8 @@ export class Player implements IPlayer {
     const b = this.body;
     const has = (n: string) => n in this.anim.anims;
     if (stunned) return this.anim.play('hurt');
+    if (this.pounding) return this.anim.play('ability');
+    if (this.cling && has('climb')) return this.anim.play('climb');
     if (this.abilityAnim > 0) return this.anim.play('ability');
     if (this.charge > 0.08 && has('aim')) return this.anim.play('aim');
     if (this.flipTime > 0 && has('flip') && !b.onGround) return this.anim.play('flip');

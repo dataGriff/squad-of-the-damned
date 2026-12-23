@@ -12,6 +12,14 @@ export const TUNING = {
   hitStun: 0.22,
   invulnTime: 1.2,
   knockbackX: 130,
+  // upgrades (#74)
+  /** Ground pound fall speed. */
+  poundSpeed: 420,
+  /** Wall jump: sideways kick, and how long the stick can't undo it. */
+  wallJumpX: 150,
+  wallJumpLock: 0.16,
+  /** Fastest slide down a wall while clinging. */
+  wallSlide: 45,
   knockbackY: -170,
   chargeTime: 0.5,
   pebbleSpeed: 220,

@@ -7,8 +7,10 @@
  */
 import type { KidId } from './squad';
 import type { Action } from '../engine/input';
+import { UPGRADES, UPGRADE_FROM, type UpgradeId } from './upgrades';
 
-export type GateKind = 'vent' | 'cracked' | 'crate' | 'sluice';
+/** Kid gates, then upgrade gates (#74): a cracked floor, a latch, a bat curtain, a wall-jump shaft. */
+export type GateKind = 'vent' | 'cracked' | 'crate' | 'sluice' | 'brittle' | 'latch' | 'curtain' | 'shaft';
 
 export interface Gate {
   kind: GateKind;
@@ -28,13 +30,26 @@ export interface Hint {
 }
 
 /** Who gets past each gate. */
-export const GATE_KID: Record<GateKind, KidId> = { vent: 'little', cracked: 'big', crate: 'big', sluice: 'big' };
+export const GATE_KID: Record<GateKind, KidId> = { vent: 'little', cracked: 'big', crate: 'big', sluice: 'big', brittle: 'big', latch: 'sling', curtain: 'garlic', shaft: 'little' };
+/** The upgrade each upgrade gate needs (#74). */
+export const GATE_UPGRADE: Partial<Record<GateKind, UpgradeId>> = { brittle: 'pound', latch: 'ricochet', curtain: 'linger', shaft: 'cling' };
+/** The button an upgrade is done with, for its hint. */
+const UPGRADE_PROMPT: Record<UpgradeId, { action: Action; label: string }> = {
+  ricochet: { action: 'action', label: 'SHOOT THE WALL' },
+  linger: { action: 'action', label: 'BOMB THE BATS' },
+  pound: { action: 'down', label: 'IN THE AIR: POUND' },
+  cling: { action: 'jump', label: 'OFF THE WALL: JUMP' },
+};
 const KID_NAME: Record<KidId, string> = { sling: 'CASEY', garlic: 'MO', big: 'BRUNO', little: 'PIP' };
 const GATE_TEXT: Record<GateKind, string> = {
   vent: 'ONLY PIP FITS THROUGH VENTS.',
   cracked: 'BRUNO PUNCHES THROUGH CRACKED WALLS.',
   crate: 'BRUNO PUSHES CRATES. PIP CAN DOUBLE JUMP UP.',
   sluice: 'BRUNO CAN BREAK THE SLUICE GATE.',
+  brittle: '',
+  latch: '',
+  curtain: '',
+  shaft: '',
 };
 
 /** Deaths this close together (px) count as being stuck in one place. */
@@ -60,8 +75,21 @@ export class HintTracker {
   private waited: number[];
   private shrugs = 0;
 
-  constructor(private gates: Gate[]) {
+  constructor(
+    private gates: Gate[],
+    /** Upgrades the squad has (#74): an upgrade gate teaches its trick, or says who teaches it. */
+    private upgrades: string[] = [],
+  ) {
     this.waited = gates.map(() => 0);
+  }
+
+  /** Arriving at an upgrade gate with its upgrade: how to use it, straight away (once a night). */
+  private teach(g: Gate, x: number, y: number, active: KidId): Hint | null {
+    const up = GATE_UPGRADE[g.kind];
+    if (!up || !this.upgrades.includes(up)) return null;
+    const kid = UPGRADES[up].kid;
+    const prompt = active === kid ? UPGRADE_PROMPT[up] : { action: 'swap' as Action, label: `SWAP TO ${KID_NAME[kid]}` };
+    return this.once({ id: `upgrade:${up}`, prompt, text: UPGRADES[up].how, x, y });
   }
 
   private once(h: Hint): Hint | null {
@@ -72,7 +100,15 @@ export class HintTracker {
 
   private gateHint(g: Gate, x: number, y: number): Hint {
     const kid = GATE_KID[g.kind];
-    return { id: `gate:${g.kind}`, prompt: { action: 'swap', label: `SWAP TO ${KID_NAME[kid]}` }, text: GATE_TEXT[g.kind], x, y };
+    const up = GATE_UPGRADE[g.kind];
+    // an upgrade gate before its upgrade: nothing gets past yet, so say who will teach it
+    if (up && !this.upgrades.includes(up)) return { id: `gate:${g.kind}`, text: `NOT YET. ${KID_NAME[kid]} LEARNS ${UPGRADES[up].name} FROM ${UPGRADE_FROM[up]}.`, x, y };
+    return { id: `gate:${g.kind}`, prompt: { action: 'swap', label: `SWAP TO ${KID_NAME[kid]}` }, text: GATE_TEXT[g.kind] || UPGRADES[up!].how, x, y };
+  }
+  /** Can the active kid get past this gate now? */
+  private passes(g: Gate, active: KidId): boolean {
+    const up = GATE_UPGRADE[g.kind];
+    return GATE_KID[g.kind] === active && (!up || this.upgrades.includes(up));
   }
 
   /** The nearest gate within `r` px that the active kid can't pass. */
@@ -81,7 +117,7 @@ export class HintTracker {
     let bd = r;
     for (const g of this.gates) {
       const d = Math.hypot(g.x - x, g.y - y);
-      if (d <= bd && GATE_KID[g.kind] !== active) [best, bd] = [g, d];
+      if (d <= bd && !this.passes(g, active)) [best, bd] = [g, d];
     }
     return best;
   }
@@ -108,7 +144,9 @@ export class HintTracker {
     for (let i = 0; i < this.gates.length; i++) {
       const g = this.gates[i];
       if (Math.hypot(g.x - x, g.y - y) > GATE_RADIUS) continue;
-      if (GATE_KID[g.kind] === active) {
+      const taught = this.teach(g, x, y, active);
+      if (taught) return taught;
+      if (this.passes(g, active)) {
         this.waited[i] = 0; // the right kid is here: no need to say anything
         continue;
       }
@@ -130,14 +168,17 @@ export class HintTracker {
   }
 }
 
-/** Gates from the map: vent and cracked tiles (adjacent tiles merge into one) plus crates and sluices. */
+const TILE_GATES = new Set(['vent', 'cracked', 'brittle', 'curtain']);
+const OBJECT_GATES = new Set(['crate', 'sluice', 'latch', 'shaft']);
+
+/** Gates from the map: vent, cracked, brittle and curtain tiles (adjacent tiles merge into one) plus crates, sluices, latches and shafts. */
 export function findGates(tiles: { kind: string; x: number; y: number }[], objects: { type: string; x: number; y: number }[]): Gate[] {
   const gates: Gate[] = [];
   for (const t of tiles) {
-    if (t.kind !== 'vent' && t.kind !== 'cracked') continue;
+    if (!TILE_GATES.has(t.kind)) continue;
     if (gates.some((g) => g.kind === t.kind && Math.hypot(g.x - t.x, g.y - t.y) <= 40)) continue;
-    gates.push({ kind: t.kind, x: t.x, y: t.y });
+    gates.push({ kind: t.kind as GateKind, x: t.x, y: t.y });
   }
-  for (const o of objects) if (o.type === 'crate' || o.type === 'sluice') gates.push({ kind: o.type, x: o.x, y: o.y });
+  for (const o of objects) if (OBJECT_GATES.has(o.type)) gates.push({ kind: o.type as GateKind, x: o.x + 8, y: o.y + 8 });
   return gates;
 }

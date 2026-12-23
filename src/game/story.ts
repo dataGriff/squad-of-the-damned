@@ -19,6 +19,10 @@ import { OAK_CANOPY, OAK_CANOPY_PAL, TREEHOUSE, TREEHOUSE_PAL } from './art/scen
 import { pal } from './palette';
 import { SHADOW_PAL } from './art/common';
 import type { Colour } from './design/tokens';
+import { GARLIC_PAL, PEBBLE, PROJ_PAL, STUN_CLOUD } from './art/items';
+import { UPGRADES, type UpgradeId } from './upgrades';
+import { tileSprite } from './art/tiles';
+import { AIR_U } from './art/autotiles';
 
 /** The picture box every panel draws into. */
 /** Palettes only the story panels use, registered with the art (#63). */
@@ -61,6 +65,63 @@ function bats(r: Renderer, t: number, n: number, spread = 1) {
     const y = BOX.y + 12 + ((i * 29) % 60) * spread + Math.sin(t * 3 + i) * 4;
     r.sprite(BAT.frames[Math.floor(t * 12 + i) % BAT.frames.length], BAT_PAL, x, y);
   }
+}
+
+/** A new trick (#74): the kid big on the left, the trick being done on the right, its name underneath. */
+function upgradePanel(id: UpgradeId, text: string): Panel {
+  const up = UPGRADES[id];
+  const kid = KIDS[up.kid];
+  return {
+    text,
+    art: (r, t) => {
+      r.rect(BOX.x, BOX.y, BOX.w, BOX.h, 'black');
+      r.dither(BOX.x + 8, BOX.y + 8, 72, 80, 'darkGrey');
+      const pt = KID_PORTRAITS[up.kid];
+      big(r, pt, kid.palette, BOX.x + 44 - pt.w * 2, BOX.y + 16, 4);
+      const stage = { x: BOX.x + 96, y: BOX.y + 8, w: BOX.w - 104, h: 80 };
+      r.dither(stage.x, stage.y, stage.w, stage.h, 'darkGrey', 1);
+      const floor = stage.y + stage.h;
+      const sheet = KID_SHEETS[up.kid].anims;
+      const kidAt = (anim: string, frame: number, x: number, y: number, flip = false) => {
+        const a = sheet[anim] ?? sheet.idle;
+        const sp = a.frames[frame % a.frames.length];
+        r.spriteScaled(sp, kid.palette, x, y - sp.h * 2, 2, flip);
+      };
+      if (id === 'ricochet') {
+        // a pebble flies to the wall and comes back
+        r.rect(stage.x + stage.w - 10, stage.y, 10, stage.h, 'grey');
+        kidAt('idle', Math.floor(t * 4), stage.x + 4, floor);
+        const span = stage.w - 44;
+        const p = (t * 1.2) % 2;
+        const px = stage.x + 30 + (p < 1 ? p : 2 - p) * span;
+        r.spriteScaled(PEBBLE, PROJ_PAL, px, floor - 34, 2);
+        if (Math.abs(p - 1) < 0.08) r.rect(stage.x + stage.w - 12, floor - 38, 2, 12, 'yellow');
+      } else if (id === 'linger') {
+        kidAt('idle', Math.floor(t * 4), stage.x + 4, floor);
+        const cloud = STUN_CLOUD.frames[Math.floor(t * 6) % STUN_CLOUD.frames.length];
+        for (let i = 0; i < 3; i++) r.spriteScaled(cloud, GARLIC_PAL, stage.x + 44 + i * 14, floor - 40 + ((i + Math.floor(t * 2)) % 2) * 4, 2);
+      } else if (id === 'pound') {
+        // up, then down hard onto a cracked floor
+        const p = (t * 0.8) % 1;
+        const y = floor - 16 - (p < 0.6 ? Math.sin((p / 0.6) * Math.PI) * 36 : 0);
+        for (let x = stage.x; x < stage.x + stage.w; x += 16) {
+          const tile = tileSprite(x === stage.x + 32 || x === stage.x + 48 ? 18 : 1, 'mansion', 0, AIR_U, (x / 16) % 4);
+          if (tile) r.sprite(tile.sprite, tile.pal, x, floor - 16);
+        }
+        kidAt(p < 0.6 ? 'jump' : 'land', 0, stage.x + 28, y);
+        if (p > 0.6 && p < 0.75) r.rect(stage.x + 12, floor - 20, stage.w - 24, 2, 'lightGrey');
+      } else {
+        // up a narrow shaft, wall to wall
+        r.rect(stage.x + 20, stage.y, 8, stage.h, 'grey');
+        r.rect(stage.x + stage.w - 28, stage.y, 8, stage.h, 'grey');
+        const p = (t * 0.9) % 1;
+        const side = Math.floor(t * 0.9 * 4) % 2;
+        const x = side ? stage.x + stage.w - 48 : stage.x + 28;
+        kidAt('climb', Math.floor(t * 8), x, floor - p * 40, side === 0);
+      }
+      r.text(up.name, BOX.x + BOX.w / 2 - up.name.length * 4, BOX.y + 96, 'yellow');
+    },
+  };
 }
 
 export const CHAPTERS: Record<string, Chapter> = {
@@ -107,7 +168,7 @@ export const CHAPTERS: Record<string, Chapter> = {
   },
   'after-night1': {
     id: 'after-night1',
-    panels: [{ text: 'THE COUNT SCATTERS INTO A HUNDRED BATS. ELM ST IS QUIET. FOR NOW.', art: (r, t) => (scene('suburb', 30)(r, t), bats(r, t, 14, 0.8)) }],
+    panels: [{ text: 'THE COUNT SCATTERS INTO A HUNDRED BATS. ELM ST IS QUIET. FOR NOW.', art: (r, t) => (scene('suburb', 30)(r, t), bats(r, t, 14, 0.8)) }, upgradePanel('ricochet', "CASEY PRACTISES ON THE GARAGE WALL ALL WEEK. NEW TRICK: SHOTS BOUNCE BACK ONCE. MAYBE SOMETHING ON ELM ST OPENS NOW.")]
   },
   'before-night2': {
     id: 'before-night2',
@@ -135,8 +196,7 @@ export const CHAPTERS: Record<string, Chapter> = {
             r.sprite(s, KIDS[id].palette, 118 + i * 22, BOX.y + BOX.h - 10 - s.h, true);
           });
         },
-      },
-    ],
+      }, upgradePanel('linger', "THE GIANT SHOWS MO HOW TO MAKE GARLIC REALLY STINK. NEW TRICK: THE CLOUD HANGS IN THE AIR.")]
   },
   'before-night3': {
     id: 'before-night3',
@@ -161,8 +221,7 @@ export const CHAPTERS: Record<string, Chapter> = {
           scene('suburb', 90)(r, t);
           big(r, WOLFMAN.human.frames[0], WOLF_PAL, 96, BOX.y + BOX.h - 64, 2);
         },
-      },
-    ],
+      }, upgradePanel('pound', "BRUNO HAS BEEN COPYING THE WOLFMAN'S POUNCE. NEW TRICK: JUMP, THEN PRESS DOWN TO SMASH THE FLOOR.")]
   },
   'before-night4': {
     id: 'before-night4',
@@ -189,8 +248,7 @@ export const CHAPTERS: Record<string, Chapter> = {
           r.sprite(BROKEN_RIM, RIM_LIT, 78, BOX.y + 4);
           r.sprite(MUMMY.idle.frames[0], MUMMY_PAL, 170, BOX.y + BOX.h - 34);
         },
-      },
-    ],
+      }, upgradePanel('cling', "PIP SPENT ALL NIGHT CLIMBING THE MUSEUM WALLS. NEW TRICK: CLING TO A WALL AND JUMP OFF IT.")]
   },
   'before-night5': {
     id: 'before-night5',

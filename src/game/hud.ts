@@ -66,6 +66,8 @@ export interface HudState {
   timer: number | null;
   pagePopup: string | null;
   popupT: number;
+  /** The popup's heading; a manual page unless it says otherwise (keepsakes, #74). */
+  popupTitle?: string;
   prompts: PromptContext;
 }
 
@@ -116,7 +118,7 @@ export function drawHud(r: Renderer, h: HudState): void {
   } else prompt(r, h.prompts, 'action', ABILITY_HINT[squad.active], RIGHT, row, { align: 'right' });
   if (h.pagePopup && h.popupT > 0) {
     const inner = panel(r, { x: 20, y: 192, w: SCREEN_W - 40, h: 32 }, 'paper');
-    write(r, 'paperHeading', 'MANUAL PAGE FOUND!', SCREEN_W / 2, inner.y - 1, { align: 'center' });
+    write(r, 'paperHeading', h.popupTitle ?? 'MANUAL PAGE FOUND!', SCREEN_W / 2, inner.y - 1, { align: 'center' });
     write(r, 'paperNote', h.pagePopup, SCREEN_W / 2, inner.y + 11, { align: 'center' });
   }
 }

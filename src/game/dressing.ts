@@ -16,7 +16,7 @@ export interface PlacedProp {
   prop: Prop;
 }
 
-const AVOID = new Set(['spike', 'vent', 'cracked', 'ladder', 'water', 'oneway']);
+const AVOID = new Set(['spike', 'vent', 'cracked', 'ladder', 'water', 'oneway', 'brittle', 'gate', 'curtain']);
 
 function seedOf(id: string): number {
   let h = 7;

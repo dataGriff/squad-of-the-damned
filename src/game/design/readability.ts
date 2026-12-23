@@ -186,6 +186,8 @@ const OBJECT_ART: Record<string, string[]> = {
   giant_ally: ['boss:giant'],
   chandelier: ['item:chandelier'],
   sprinkler: ['item:sprinkler'],
+  latch: ['item:latch'],
+  keepsake: ['item:keepsake'],
 };
 const BOSS_ART: Record<string, string[]> = {
   vampire: ['boss:vampire'],
@@ -210,9 +212,12 @@ export function appearances(): Map<string, Set<Theme>> {
   }
   // hazard tiles appear where a level actually uses them
   const HAZARD_GIDS: Record<number, string> = { 6: 'spike', 8: 'water' };
+  const GATE_GIDS: Record<number, string> = { 19: 'gate', 20: 'curtain' };
   for (const level of Object.values(LEVEL_JSON)) {
     const theme = level.properties?.find((p) => p.name === 'theme')?.value as Theme;
     for (const layer of level.layers) for (const gid of layer.data ?? []) if (HAZARD_GIDS[gid]) add(`hazard:${HAZARD_GIDS[gid]}:${theme}`, theme);
+    // upgrade gates (#74) must read against the night too: the bars and the bats
+    for (const layer of level.layers) for (const gid of layer.data ?? []) if (GATE_GIDS[gid]) add(`item:${GATE_GIDS[gid]}:${theme}`, theme);
   }
   for (const e of artRegistry()) if (e.category === 'kid' || e.id === 'projectile:shots' || e.id === 'projectile:garlic') for (const t of NIGHT_THEMES) add(e.id, t);
   return m;

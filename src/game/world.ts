@@ -28,7 +28,7 @@ export interface Entity {
 
 export interface Damageable extends Entity {
   /** Returns true if the hit landed (did damage or triggered the object). */
-  hit(world: World, kind: Weakness | 'melee' | 'pebble', damage: number, fromX: number): boolean;
+  hit(world: World, kind: Weakness | 'melee' | 'pebble', damage: number, fromX: number, source?: { rebounded?: boolean; vx?: number }): boolean;
   stun?(seconds: number): void;
   /** Targetable right now (hidden hands and spent props set this false). */
   hostile: boolean;
@@ -45,6 +45,8 @@ export interface WorldEvents {
   onPage(id: string): void;
   onCheckpoint(index: number): void;
   onSeal(count: number, total: number): void;
+  /** A keepsake behind an upgrade gate was picked up (#74). */
+  onKeepsake?(id: string): void;
   /** A hit sparked off a boss (#79): with `pageMissing` when its manual page is the reason. */
   onBossShrug?(id: string, name: string, pageMissing: boolean): void;
 }
