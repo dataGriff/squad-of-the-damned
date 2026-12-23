@@ -175,7 +175,7 @@ export class ThrownStone implements Entity {
     applyGravity(this.body, dt);
     stepBody(this.body, world.map, dt);
     if (this.body.hitWall) this.body.vx = 0;
-    if (overlaps(this.body, world.player) && this.body.vy > 0) world.player.hurt(world, this.centerX);
+    for (const p of world.players) if (overlaps(this.body, p) && this.body.vy > 0) p.hurt(world, this.centerX);
     if (this.body.onGround) {
       this.dead = true;
       world.add(new Gravestone(this.body.x, this.body.y));
@@ -209,8 +209,9 @@ export class Winch implements Entity {
   update(world: World, dt: number): void {
     if (this.spin > 0) this.spin -= dt;
     if (this.tooBig > 0) this.tooBig -= dt;
-    if (this.turned || !overlaps(this, world.player)) return;
-    if (world.squad.active === 'little') {
+    const turner = this.turned ? null : world.playerIn(this);
+    if (!turner) return;
+    if ((turner.p2 ? turner.kidId : world.squad.active) === 'little') {
       this.turned = true;
       this.spin = 1.2;
       audio.play('confirm');
@@ -256,8 +257,7 @@ export class Geyser implements Entity {
       return;
     }
     if (this.t - dt < Geyser.WARN) audio.play('splash');
-    const p = world.player;
-    if (overlaps(this, p) && p.hurt(world, this.x + this.w / 2)) p.vy = -260;
+    for (const p of world.players) if (overlaps(this, p) && p.hurt(world, this.x + this.w / 2)) (p as unknown as { body: { vy: number } }).body.vy = -260;
     if (this.t > Geyser.WARN + Geyser.SPOUT) this.dead = true;
   }
   draw(r: Renderer, cx: number, cy: number): void {

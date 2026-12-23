@@ -85,7 +85,7 @@ export class Enemy implements Damageable {
 
   /** Distance to the player; aggro when within range on the same rough height. */
   senses(world: World): { dx: number; dy: number; dist: number } {
-    const p = world.player;
+    const p = world.nearestPlayer(this.centerX, this.centerY);
     const dx = p.centerX - this.centerX;
     const dy = p.centerY - this.centerY;
     const dist = Math.hypot(dx, dy);
@@ -104,7 +104,7 @@ export class Enemy implements Damageable {
   }
 
   contact(world: World): void {
-    if (overlaps(this.body, world.player)) world.player.hurt(world, this.centerX, this.opts.contactDamage ?? 1);
+    for (const p of world.players) if (overlaps(this.body, p)) p.hurt(world, this.centerX, this.opts.contactDamage ?? 1);
   }
 
   update(world: World, dt: number): void {

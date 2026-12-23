@@ -71,7 +71,7 @@ export class Chandelier implements Entity {
     this.cy += this.vy * dt;
     const r = this.crushRect;
     for (const e of world.entities) if (e instanceof Enemy && !e.dead && overlaps(e.body, r)) e.hit(world, 'melee', 99, this.ax);
-    if (overlaps(world.player, r)) world.player.hurt(world, this.ax);
+    for (const p of world.players) if (overlaps(p, r)) p.hurt(world, this.ax);
     if (world.map.rectSolid(r.x + 4, this.cy + CHANDELIER.h - 2, r.w - 8, 2)) {
       this.state = 'down';
       this.cy = Math.floor((this.cy + CHANDELIER.h) / 16) * 16 - CHANDELIER.h + 2;
@@ -160,7 +160,7 @@ export class Sprinkler implements Entity {
     if (this.warning && rand() < 0.3) world.particles.emit({ x: this.x + 8, y: this.y, vx: (rand() - 0.5) * 30, vy: -40, life: 0.3, colour: 'iceBlue', size: 1, gravity: 200, kind: 'drop' });
     if (this.spraying) {
       if (rand() < 0.8) world.particles.emit({ x: this.x + 4 + rand() * 8, y: this.y - 2, vx: (rand() - 0.5) * 40, vy: -140 - rand() * 60, life: 0.4, colour: rand() < 0.5 ? 'iceBlue' : 'white', size: 1, gravity: 300, kind: 'drop' });
-      if (overlaps(world.player, this.column)) world.player.shove(this.x + 8, 1.1);
+      for (const p of world.players) if (overlaps(p, this.column)) p.shove(this.x + 8, 1.1);
     }
   }
   draw(r: Renderer, cx: number, cy: number): void {
@@ -195,14 +195,13 @@ export class Flood implements Entity {
   }
   update(world: World, dt: number): void {
     this.t += dt;
-    const p = world.player;
-    if (!this.started && p.centerX > this.x + 8 && p.centerX < this.x + this.w) {
+    if (!this.started && world.players.some((p) => p.centerX > this.x + 8 && p.centerX < this.x + this.w)) {
       this.started = true;
       audio.play('splash');
       world.camera.shake(2, 0.4);
     }
     if (this.started) this.surface = Math.max(this.y, this.surface - this.speed * dt);
-    if (this.started && p.centerY > this.surface + 4 && p.centerX > this.x && p.centerX < this.x + this.w) p.hurt(world, p.centerX);
+    for (const p of world.players) if (this.started && p.centerY > this.surface + 4 && p.centerX > this.x && p.centerX < this.x + this.w) p.hurt(world, p.centerX);
     if (this.started && rand() < 0.2) world.particles.emit({ x: this.x + rand() * this.w, y: this.surface, vx: 0, vy: -20, life: 0.5, colour: 'lime', size: 1, gravity: -10, kind: 'spark' });
   }
   draw(r: Renderer, cx: number, cy: number): void {
@@ -218,7 +217,7 @@ export class Current implements Entity {
   constructor(public x: number, public y: number, public w: number, public h: number, private force: number) {}
   update(world: World, dt: number): void {
     this.t += dt;
-    if (overlaps(world.player, this)) world.player.push = this.force;
+    for (const p of world.players) if (overlaps(p, this)) p.push = this.force;
     if (rand() < 0.5) {
       const x = this.force < 0 ? this.x + this.w : this.x;
       world.particles.emit({ x, y: this.y + 4 + rand() * (this.h - 8), vx: this.force * 1.6, vy: 0, life: (this.w / Math.abs(this.force * 1.6)) * 0.9, colour: 'iceBlue', size: 1, gravity: 0, kind: 'square' });
@@ -261,11 +260,11 @@ export class Surge implements Entity {
     this.t += dt;
     if (this.warning) world.camera.shake(1, 0.05);
     if (this.level > 0 && !was) audio.play('splash');
-    const p = world.player;
-    if (this.level > 0.3 && p.centerX > this.x && p.centerX < this.x + this.w && p.centerY > this.surface) {
-      p.push = this.dir * 160;
-      p.hurt(world, p.centerX - this.dir * 10);
-    }
+    for (const p of world.players)
+      if (this.level > 0.3 && p.centerX > this.x && p.centerX < this.x + this.w && p.centerY > this.surface) {
+        p.push = this.dir * 160;
+        p.hurt(world, p.centerX - this.dir * 10);
+      }
   }
   draw(r: Renderer, cx: number, cy: number): void {
     drawWater(r, this, this.surface, cx, cy, 'skyBlue', 'white', Math.floor(this.t * 8));

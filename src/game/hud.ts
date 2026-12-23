@@ -7,7 +7,7 @@ import type { Renderer } from '../engine/render';
 import { SCREEN_W } from '../engine/constants';
 import { KID_PORTRAITS, PORTRAIT_DIM_PAL } from './art/kids';
 import { SILHOUETTE_PAL } from './art/common';
-import { KIDS, KID_ORDER, type Squad } from './squad';
+import { KIDS, KID_ORDER, type KidId, type Squad } from './squad';
 import { SILVER, SILVER_PAL } from './art/items';
 import { CLOCK, CLOCK_PAL, HEART_EMPTY, HEART_EMPTY_PAL, HEART_FULL, HEART_PAL, LIFE, LIFE_PAL } from './art/icons';
 import { clock } from '../engine/clock';
@@ -69,6 +69,18 @@ export interface HudState {
   /** The popup's heading; a manual page unless it says otherwise (keepsakes, #74). */
   popupTitle?: string;
   prompts: PromptContext;
+  /** Player two's kid in co-op (#77): their portrait is lit too, in their own colour. */
+  p2?: KidId | null;
+}
+
+/** Tiny numerals for the player badges on the portraits (#77). */
+const BADGE: Record<1 | 2, string[]> = {
+  1: ['.#.', '##.', '.#.', '.#.', '###'],
+  2: ['##.', '..#', '.#.', '#..', '###'],
+};
+function badge(r: Renderer, n: 1 | 2, x: number, y: number, colour: Colour): void {
+  r.rect(x - 1, y - 1, 5, 7, 'panel');
+  BADGE[n].forEach((row, j) => [...row].forEach((c, i) => c === '#' && r.rect(x + i, y + j, 1, 1, colour)));
 }
 
 export function drawHud(r: Renderer, h: HudState): void {
@@ -80,17 +92,22 @@ export function drawHud(r: Renderer, h: HudState): void {
   KID_ORDER.forEach((id, i) => {
     const x = SAFE.x + i * 19;
     const active = squad.active === id;
+    const two = h.p2 === id;
     const unlocked = squad.unlocked.includes(id);
     r.rect(x, Y, 18, 15, 'panel');
     if (active) bevel(r, x, Y, 18, 15, 'accent', 'accentShade');
+    else if (two) bevel(r, x, Y, 18, 15, 'good', 'edge');
     else bevel(r, x, Y, 18, 15, 'shade', 'edge');
     const s = KID_PORTRAITS[id];
     r.ctx.save();
     r.ctx.beginPath();
     r.ctx.rect(x + 1, Y + 1, 16, 13);
     r.ctx.clip();
-    r.sprite(s, !unlocked ? SILHOUETTE_PAL : active ? KIDS[id].palette : PORTRAIT_DIM_PAL, x + 9 - Math.floor(s.w / 2), Y + 2);
+    r.sprite(s, !unlocked ? SILHOUETTE_PAL : active || two ? KIDS[id].palette : PORTRAIT_DIM_PAL, x + 9 - Math.floor(s.w / 2), Y + 2);
     r.ctx.restore();
+    // in co-op, who's who (#77)
+    if (h.p2 && active) badge(r, 1, x + 13, Y + 9, 'accent');
+    if (two) badge(r, 2, x + 13, Y + 9, 'good');
   });
   // shared hearts, silver ammo and lives
   const row = Y + 4;

@@ -263,7 +263,7 @@ export class VampireCount extends Boss {
     const w = this.world!;
     for (const k of this.candles) k.snuff(w);
     this.dark = true;
-    w.player.shove(this.centerX, 1.5);
+    for (const p of w.players) p.shove(this.centerX, 1.5);
     w.camera.shake(2, 0.3);
     audio.play('gust');
   }
@@ -1141,7 +1141,7 @@ export class GillCreature extends Boss {
                 if (m.telegraphing) return;
                 if (m.stateTime < 0.5 + dt * 1.5) {
                   const w = c.world!;
-                  const x = Math.max(c.arenaX + TILE, Math.min(c.arenaX + c.arenaW - TILE - 14, w.player.centerX - 7));
+                  const x = Math.max(c.arenaX + TILE, Math.min(c.arenaX + c.arenaW - TILE - 14, w.nearestPlayer(c.centerX).centerX - 7));
                   w.add(new Geyser(x, w.waterLevel ?? c.arenaTop + 13 * TILE));
                 }
                 if (m.stateTime > 1.3) return 'lurk';

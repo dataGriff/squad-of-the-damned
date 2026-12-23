@@ -69,6 +69,7 @@ export const TEXT_USES: Record<StyleName, { on: Colour[]; tier: keyof typeof TEX
 /** Menu and prompt colours that are not a style of their own (#62). */
 export const UI_COLOUR_USES: { what: string; colour: Colour; on: Colour[]; tier: keyof typeof TEXT_MIN }[] = [
   { what: 'menu cursor', colour: 'accent', on: ['panel', 'dialog'], tier: 'primary' },
+  { what: 'player two portrait frame and badge (#77)', colour: 'good', on: ['panel'], tier: 'primary' },
   { what: 'menu value', colour: 'textSoft', on: ['panel', 'dialog'], tier: 'secondary' },
   { what: 'selected value', colour: 'accent', on: ['panel', 'dialog'], tier: 'primary' },
   { what: 'unselected item', colour: 'textDim', on: ['panel', 'dialog', 'screen'], tier: 'secondary' },

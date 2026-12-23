@@ -47,7 +47,7 @@ export class Armour extends Enemy {
     if (this.state !== 'still') return;
     this.state = 'waking';
     this.t = Armour.WAKE_TIME;
-    this.dir = Math.sign(world.player.centerX - this.centerX) || -1;
+    this.dir = Math.sign(world.nearestPlayer(this.centerX, this.centerY).centerX - this.centerX) || -1;
     this.anim.play('wake');
     audio.play('push');
   }
@@ -189,7 +189,7 @@ export class Crow extends Enemy {
       case 'windup':
         if (this.t <= 0) {
           // an arc from here, down through where you are, and up the far side
-          const p = world.player;
+          const p = world.nearestPlayer(b.x, b.y);
           this.state = 'dive';
           this.u = 0;
           this.from = { x: b.x, y: b.y };
@@ -314,7 +314,7 @@ export class Eel extends Enemy {
   }
   think(world: World, dt: number): void {
     if (Number.isNaN(this.surface)) this.surface = this.findSurface(world);
-    const p = world.player;
+    const p = world.nearestPlayer(this.centerX, this.centerY);
     const dx = p.centerX - this.centerX;
     this.t -= dt;
     switch (this.state) {

@@ -176,7 +176,7 @@ export class Keepsake implements Entity {
   }
   update(world: World, dt: number): void {
     this.t += dt;
-    if (overlaps(this, world.player)) {
+    if (world.playerIn(this)) {
       this.dead = true;
       audio.play('keepsake');
       for (let i = 0; i < 14; i++) world.particles.sparkle(this.x + rand() * 12, this.y + rand() * 12, 'yellow');
@@ -223,7 +223,7 @@ export class BatCurtain implements Entity {
       const cloud = world.entities.find((e): e is StunCloud => e instanceof StunCloud && !e.dead && overlaps(e, this));
       if (!cloud) return;
       this.opener = cloud;
-      this.entry = world.player.centerX < this.x + this.w / 2 ? -1 : 1;
+      this.entry = world.nearestPlayer(this.x + this.w / 2, this.y + this.h / 2).centerX < this.x + this.w / 2 ? -1 : 1;
       for (const [tx, ty] of this.tiles) map.setTile(tx, ty, 0);
       audio.play('flutter');
       for (let i = 0; i < 12; i++) world.particles.burst(this.x + rand() * this.w, this.y + rand() * this.h, 'violet', 1, 80);
@@ -234,11 +234,11 @@ export class BatCurtain implements Entity {
     this.opener = null;
     for (const [tx, ty] of this.tiles) map.setTile(tx, ty, CURTAIN_GID);
     audio.play('flutter');
-    const p = world.player;
-    if (overlaps(p, this)) {
-      p.respawn(this.entry < 0 ? this.x - p.w - 1 : this.x + this.w + 1, p.y + p.h);
-      p.shove(this.x + this.w / 2, 0.6);
-    }
+    for (const p of world.players)
+      if (overlaps(p, this)) {
+        p.respawn(this.entry < 0 ? this.x - p.w - 1 : this.x + this.w + 1, p.y + p.h);
+        p.shove(this.x + this.w / 2, 0.6);
+      }
   }
   draw(r: Renderer, cx: number, cy: number): void {
     if (!this.opener) return;

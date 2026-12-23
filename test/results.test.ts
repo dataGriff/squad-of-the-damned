@@ -167,7 +167,7 @@ describe('save slots (#75)', () => {
 
   it('playtime runs in play, not on the title screen', () => {
     const save = new SaveStore(null);
-    const game = Object.assign(Object.create(Game.prototype), { stack: [] as Scene[], idle: 0, input: new InputState(), save }) as Game;
+    const game = Object.assign(Object.create(Game.prototype), { stack: [] as Scene[], idle: 0, input: new InputState(), input2: new InputState(), save }) as Game;
     const scene = (playtime?: boolean): Scene => ({ playtime, update() {}, draw() {} });
     game.stack.push(scene(false));
     game.update(1);

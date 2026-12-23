@@ -4,7 +4,6 @@
  * can't be completed the first time through.
  */
 import type { Renderer } from '../engine/render';
-import { overlaps } from '../engine/physics';
 import { audio } from '../engine/audio';
 import { defineSprite } from '../engine/sprites';
 import { rand } from '../engine/random';
@@ -83,7 +82,7 @@ export class Card implements Entity {
   }
   update(world: World, dt: number): void {
     this.t += dt;
-    if (overlaps(this, world.player)) {
+    if (world.playerIn(this)) {
       this.dead = true;
       audio.play('keepsake');
       for (let i = 0; i < 10; i++) world.particles.sparkle(this.x + rand() * 12, this.y + rand() * 14, 'white');

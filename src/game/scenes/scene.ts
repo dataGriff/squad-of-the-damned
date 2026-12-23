@@ -1,6 +1,6 @@
 /** Scene stack and shared context. */
 import type { Renderer } from '../../engine/render';
-import type { InputState, KeyboardSource, TouchSource, Bindings } from '../../engine/input';
+import { InputState, boundCodes, type GamepadSource, type KeyboardSource, type TouchSource, type Bindings } from '../../engine/input';
 import type { SaveStore } from '../../engine/save';
 import { audio } from '../../engine/audio';
 import type { PromptContext } from '../ui/prompt';
@@ -23,6 +23,10 @@ export class Game {
   stack: Scene[] = [];
   /** Seconds since the last input, for attract mode. */
   idle = 0;
+  /** Player two's controls in co-op (#77). */
+  input2 = new InputState();
+  /** The sources co-op switches between (set by main; absent in tests and capture). */
+  coopSources: { keys1: KeyboardSource; keys2: KeyboardSource; pad1: GamepadSource; pad2: GamepadSource } | null = null;
   constructor(
     public renderer: Renderer,
     public input: InputState,
@@ -64,6 +68,7 @@ export class Game {
   update(dt: number): void {
     captions.update(dt);
     this.input.tick();
+    this.input2.tick();
     if (this.input.hadActivity) this.idle = 0;
     else this.idle += dt;
     if (this.stack.length && this.stack.every((s) => s.playtime !== false)) this.save.data.playtime += dt;
@@ -84,6 +89,21 @@ export class Game {
     this.renderer.crt = o.crt;
     this.touch?.show(o.touchControls === 'on' || (o.touchControls === 'auto' && isTouch()));
     document.body.classList.toggle('reduced-flash', o.reducedFlash);
+    this.applyCoop();
+  }
+  /**
+   * Hand player two their controls (#77). On the keyboard they take the right
+   * half and player one's keyboard ignores those keys; on a gamepad they take
+   * the second pad and player one's gamepad ignores it.
+   */
+  applyCoop(): void {
+    const c = this.coopSources;
+    if (!c) return;
+    const mode = this.save.data.options.coop;
+    c.keys2.enabled = mode === 'keys';
+    c.keys1.ignore = mode === 'keys' ? boundCodes(c.keys2.bindings) : new Set();
+    c.pad2.enabled = mode === 'pad';
+    c.pad1.skip = mode === 'pad' ? 1 : null;
   }
 }
 

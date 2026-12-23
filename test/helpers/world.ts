@@ -13,7 +13,7 @@ import { findCurtains } from '../../src/game/gates';
 
 export const DT = 1 / 60;
 
-export function setupWorld(rows: string[], kid: KidId = 'sling', objects: LevelSource['objects'] = []) {
+export function setupWorld(rows: string[], kid: KidId = 'sling', objects: LevelSource['objects'] = [], opts: { p2?: KidId } = {}) {
   const map = new TileMap(levelToTiled({ id: 't', theme: 'suburb', rows, objects }));
   const input = new InputState();
   const keys = input.addSource();
@@ -25,19 +25,34 @@ export function setupWorld(rows: string[], kid: KidId = 'sling', objects: LevelS
   player.worldRef = world;
   world.player = player;
   world.add(player);
+  // co-op (#77): a second player beside the first, on their own input
+  const input2 = new InputState();
+  const keys2 = input2.addSource();
+  let player2: Player | null = null;
+  if (opts.p2) {
+    player2 = new Player(start.x + 16, start.y + start.h, KIDS[opts.p2]);
+    player2.p2 = true;
+    player2.input = input2;
+    player2.worldRef = world;
+    world.player2 = player2;
+    world.add(player2);
+  }
   for (const o of map.objects) {
     const e = spawnObject(o, 'vampire') ?? spawnEnemy(o.type, o.x, o.y);
     if (e) world.add(e);
   }
   for (const c of findCurtains(map)) world.add(c);
-  const tick = (held: Action[] = [], n = 1) => {
+  const tick = (held: Action[] = [], n = 1, held2: Action[] = []) => {
     for (let i = 0; i < n; i++) {
       keys.clear();
       held.forEach((a) => keys.add(a));
       input.tick();
+      keys2.clear();
+      held2.forEach((a) => keys2.add(a));
+      input2.tick();
       world.update(DT);
     }
   };
   tick([], 30);
-  return { map, world, player, squad, tick };
+  return { map, world, player, player2, squad, tick };
 }

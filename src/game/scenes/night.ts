@@ -2,7 +2,7 @@
  * A night (#31, #33, #28): loads the level, runs the world, handles the boss
  * arena, checkpoints, lives/continue, the finale timer and the demo autopilot.
  */
-import { Camera } from '../../engine/camera';
+import { Camera, type Look } from '../../engine/camera';
 import { Particles } from '../../engine/particles';
 import { TileMap, type MapObject } from '../../engine/tilemap';
 import type { Renderer } from '../../engine/render';
@@ -32,6 +32,7 @@ import { GameOverScene, HubScene, PauseScene, WinScene } from './ui';
 import { StoryScene } from './story';
 import { Card, CARDS, nightCards } from '../cards';
 import { ResultsScene } from './results';
+import { Tether, coopFocus } from '../coop';
 import { assistActive } from '../../engine/save';
 import { parTime, type RunResult } from '../results';
 import { CHAPTERS, afterChapter } from '../story';
@@ -102,6 +103,10 @@ export class NightScene implements Scene {
   private cardsThisRun = new Set<string>();
   /** Seconds in play and deaths this run, for the results (#75). */
   runTime = 0;
+  /** Player two in co-op (#77). */
+  player2: Player | null = null;
+  /** Brings a player left off screen back to the other (#77). */
+  readonly tether = new Tether<Player>(2);
   deathsThisRun = 0;
   private state: 'intro' | 'play' | 'dying' | 'cleared' | 'midnight' = 'intro';
   private stateT = 0;
@@ -157,6 +162,21 @@ export class NightScene implements Scene {
     this.player.reducedFlash = save.options.reducedFlash;
     this.world.player = this.player;
     this.world.add(this.player);
+    // co-op (#77): player two wears the next kid along, starting beside player one
+    this.player2 = null;
+    this.tether.reset();
+    if (save.options.coop !== 'off' && !this.opts.demo && this.squad.unlocked.length > 1) {
+      const u = this.squad.unlocked;
+      const p2 = new Player(sx + 14, sy, KIDS[u[(u.indexOf(this.squad.active) + 1) % u.length]]);
+      p2.p2 = true;
+      p2.input = this.game.input2;
+      p2.worldRef = this.world;
+      p2.holdToJump = save.options.holdToJump;
+      p2.reducedFlash = save.options.reducedFlash;
+      this.world.player2 = p2;
+      this.world.add(p2);
+      this.player2 = p2;
+    }
     this.arenas = [];
     this.boss = null;
     this.world.bossActive = null;
@@ -447,16 +467,20 @@ export class NightScene implements Scene {
     this.world.update(dt);
     // during a fight nobody leaves the arena, not even over the top of a wall Pip has climbed (#74)
     for (const ar of this.arenas)
-      if (ar.started && !ar.cleared) {
-        const b = this.player.body;
-        const lo = ar.x + TILE;
-        const hi = ar.x + ar.w - TILE - b.w;
-        if (b.x < lo || b.x > hi) {
-          b.x = Math.max(lo, Math.min(hi, b.x));
-          b.vx = 0;
+      if (ar.started && !ar.cleared)
+        for (const p of [this.player, this.player2]) {
+          if (!p) continue;
+          const b = p.body;
+          const lo = ar.x + TILE;
+          const hi = ar.x + ar.w - TILE - b.w;
+          if (b.x < lo || b.x > hi) {
+            b.x = Math.max(lo, Math.min(hi, b.x));
+            b.vx = 0;
+          }
         }
-      }
-    this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt, this.player.look);
+    const f = this.focus();
+    this.camera.update(f.x, f.y, f.facing, dt, f.look);
+    this.updateStray(dt);
     this.showHint(this.hints?.tick(dt, this.player.centerX, this.player.centerY, this.squad.active) ?? null);
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if (this.theme === 'graveyard' || this.theme === 'drain') {
@@ -536,7 +560,8 @@ export class NightScene implements Scene {
     if (this.heatmap) this.drawHeatmap(r, cam.x, cam.y);
     // hit / swap flash
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
-    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, popupTitle: this.popupTitle, prompts: this.game.prompts });
+    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, popupTitle: this.popupTitle, prompts: this.game.prompts, p2: this.player2?.kidId ?? null });
+    this.drawStray(r, cam);
     if (this.boss) this.boss.drawHud(r);
     if (this.bubble) this.drawHint(r, cam);
     if (this.picker !== null) this.drawPicker(r);
@@ -565,6 +590,36 @@ export class NightScene implements Scene {
       case 'dying':
         if (this.stateT > 0.8) write(r, 'alert', this.lives > 0 ? 'OUCH!' : 'THE SQUAD IS DOWN', cx, 108, { align: 'center' });
         break;
+    }
+  }
+
+  /** What the camera follows (#77). */
+  focus(): { x: number; y: number; facing: number; look: Look } {
+    return coopFocus(this.player, this.player2);
+  }
+
+  private updateStray(dt: number): void {
+    const pulled = this.tether.update(this.player, this.player2, this.camera, dt);
+    if (pulled) {
+      audio.play('swap');
+      this.world.particles.burst(pulled.centerX, pulled.centerY, 'white', 8, 60);
+    }
+  }
+
+  /** The off-screen arrow: at the edge nearest the player left behind, in their colour. */
+  private drawStray(r: Renderer, cam: { x: number; y: number }): void {
+    const s = this.tether.stray;
+    if (!s) return;
+    const sx = Math.max(10, Math.min(SCREEN_W - 10, s.centerX - cam.x));
+    const sy = Math.max(HUD_H + 10, Math.min(SCREEN_H - 12, s.centerY - cam.y));
+    const colour = s === this.player2 ? 'good' : 'accent';
+    const dx = s.centerX - cam.x < 0 ? -1 : s.centerX - cam.x > SCREEN_W ? 1 : 0;
+    const dy = dx ? 0 : s.centerY - cam.y < 0 ? -1 : 1;
+    r.rect(sx - 4, sy - 4, 9, 9, 'panel');
+    // a small triangle pointing at them
+    for (let i = 0; i < 4; i++) {
+      if (dx) r.rect(sx + (dx > 0 ? i - 2 : 1 - i), sy - 3 + i, 1, 7 - i * 2, colour);
+      else r.rect(sx - 3 + i, sy + (dy > 0 ? i - 2 : 1 - i), 7 - i * 2, 1, colour);
     }
   }
 
@@ -666,7 +721,7 @@ export class NightScene implements Scene {
       const x = inner.x + i * cell + (cell - 28) / 2;
       const y = inner.y + 14;
       const unlocked = this.squad.unlocked.includes(id);
-      const fits = unlocked && this.player.fits(this.world, KIDS[id]);
+      const fits = unlocked && id !== this.player2?.kidId && this.player.fits(this.world, KIDS[id]);
       const sel = i === this.picker;
       r.rect(x, y, 28, 26, 'panel');
       r.box(x, y, 28, 26, 'panel', sel ? 'accent' : 'shade', sel ? 'accentShade' : 'edge');

@@ -146,7 +146,7 @@ export abstract class Boss implements Damageable {
 
   contact(world: World): void {
     if (this.machine.stunTime > 0) return;
-    if (overlaps(this.body, world.player)) world.player.hurt(world, this.centerX);
+    for (const p of world.players) if (overlaps(this.body, p)) p.hurt(world, this.centerX);
   }
 
   /** Ground movement helper. */
@@ -161,7 +161,7 @@ export abstract class Boss implements Damageable {
   }
 
   facePlayer(world: World): void {
-    this.dir = world.player.centerX < this.centerX ? -1 : 1;
+    this.dir = world.nearestPlayer(this.centerX, this.centerY).centerX < this.centerX ? -1 : 1;
   }
 
   draw(r: Renderer, cx: number, cy: number, alpha: number): void {

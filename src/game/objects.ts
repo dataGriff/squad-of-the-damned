@@ -23,7 +23,7 @@ abstract class Static implements Entity {
   abstract update(world: World, dt: number): void;
   abstract draw(r: Renderer, cx: number, cy: number, alpha: number): void;
   touching(world: World): boolean {
-    return overlaps(this, world.player);
+    return world.playerIn(this) !== null;
   }
 }
 
@@ -99,20 +99,21 @@ export class Crate implements Entity {
     stepBody(this.body, world.map, dt);
     this.body.vx = vx;
     // crates are solid for the player: stand on top / blocked at sides
-    const p = world.player;
-    const pb = (p as unknown as { body: Body }).body;
-    if (overlaps(pb, this.body)) {
-      const dyTop = pb.y + pb.h - this.body.y;
-      if (pb.vy >= 0 && dyTop < 8) {
-        pb.y = this.body.y - pb.h;
-        pb.vy = 0;
-        pb.onGround = true;
-      } else if (pb.x + pb.w / 2 < this.body.x + 8) {
-        pb.x = this.body.x - pb.w;
-        if (pb.vx > 0) pb.vx = 0;
-      } else {
-        pb.x = this.body.x + this.body.w;
-        if (pb.vx < 0) pb.vx = 0;
+    for (const p of world.players) {
+      const pb = (p as unknown as { body: Body }).body;
+      if (overlaps(pb, this.body)) {
+        const dyTop = pb.y + pb.h - this.body.y;
+        if (pb.vy >= 0 && dyTop < 8) {
+          pb.y = this.body.y - pb.h;
+          pb.vy = 0;
+          pb.onGround = true;
+        } else if (pb.x + pb.w / 2 < this.body.x + 8) {
+          pb.x = this.body.x - pb.w;
+          if (pb.vx > 0) pb.vx = 0;
+        } else {
+          pb.x = this.body.x + this.body.w;
+          if (pb.vx < 0) pb.vx = 0;
+        }
       }
     }
     // pressure plates (finale seals) check for crates themselves
@@ -338,8 +339,7 @@ export class Sluice implements Entity {
   }
   update(world: World): void {
     if (!this.broken) {
-      const p = world.player;
-      if (overlaps(this, p) && p.centerX < this.x + 8) {
+      for (const p of world.players) if (overlaps(this, p) && p.centerX < this.x + 8) {
         const pb = (p as unknown as { body: Body }).body;
         pb.x = this.x - pb.w;
         if (pb.vx > 0) pb.vx = 0;

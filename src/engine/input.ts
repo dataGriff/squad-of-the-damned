@@ -37,6 +37,30 @@ export const DEFAULT_BINDINGS: Bindings = {
   },
 };
 
+/**
+ * Player two's keys in co-op (#77): the right half of the keyboard. While
+ * player two plays on the keyboard, player one's keyboard ignores these.
+ */
+export const DEFAULT_P2_BINDINGS: Bindings = {
+  keys: {
+    left: ['ArrowLeft'],
+    right: ['ArrowRight'],
+    up: ['ArrowUp'],
+    down: ['ArrowDown'],
+    jump: ['Slash', 'Numpad0'],
+    action: ['Period', 'NumpadDecimal'],
+    swap: ['Comma', 'ShiftRight'],
+    pause: ['Backspace'],
+    menu: ['Slash', 'Numpad0'],
+  },
+  pad: DEFAULT_BINDINGS.pad,
+};
+
+/** Every key code a binding set uses. */
+export function boundCodes(b: Bindings): Set<string> {
+  return new Set(Object.values(b.keys).flat());
+}
+
 /** The kind of device the player last used, so prompts can show its buttons (#62). */
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 
@@ -105,6 +129,10 @@ export class InputState {
 /** Keyboard source: maps `code` values through bindings. */
 export class KeyboardSource {
   private held = new Set<string>();
+  /** Codes this source leaves alone: player two's, while they play on the keyboard (#77). */
+  ignore = new Set<string>();
+  /** Off: the source reads nothing (player two's keys while they aren't playing). */
+  enabled = true;
   constructor(private out: Set<Action>, public bindings: Bindings, private state: InputState, target: EventTarget = window) {
     target.addEventListener('keydown', (e) => this.onKey(e as KeyboardEvent, true));
     target.addEventListener('keyup', (e) => this.onKey(e as KeyboardEvent, false));
@@ -113,8 +141,9 @@ export class KeyboardSource {
       this.out.clear();
     });
   }
-  private onKey(e: KeyboardEvent, down: boolean): void {
-    if (e.repeat) return;
+  /** Handle a key; public so tests can drive it without a DOM. */
+  onKey(e: Pick<KeyboardEvent, 'code' | 'repeat' | 'preventDefault'>, down: boolean): void {
+    if (e.repeat || !this.enabled || this.ignore.has(e.code)) return;
     if (down) {
       this.state.device = 'keyboard';
       this.held.add(e.code);
@@ -139,12 +168,18 @@ export class KeyboardSource {
 /** Gamepad source: polled each tick. */
 export class GamepadSource {
   deadzone = 0.4;
+  /** Read only this pad (player two's: the second one, #77). */
+  only: number | null = null;
+  /** Leave this pad alone (player one, while player two has it). */
+  skip: number | null = null;
+  enabled = true;
   constructor(private out: Set<Action>, public bindings: Bindings, private state?: InputState) {}
-  poll(): void {
+  poll(pads: readonly (Pick<Gamepad, 'buttons' | 'axes'> | null)[] = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []): void {
     this.out.clear();
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const p of pads) {
-      if (!p) continue;
+    if (!this.enabled) return;
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i];
+      if (!p || (this.only !== null && i !== this.only) || i === this.skip) continue;
       for (const a of ACTIONS) {
         if (this.bindings.pad[a].some((i) => p.buttons[i]?.pressed)) this.out.add(a);
       }

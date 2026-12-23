@@ -9,7 +9,7 @@ import type { Particles } from '../engine/particles';
 import type { Renderer } from '../engine/render';
 import type { TileMap } from '../engine/tilemap';
 import type { SaveStore } from '../engine/save';
-import type { Squad } from './squad';
+import type { KidId, Squad } from './squad';
 import type { Weakness } from './manual';
 import type { Colour } from './design/tokens';
 
@@ -70,6 +70,10 @@ export interface Player extends Entity {
   readonly centerX: number;
   readonly centerY: number;
   readonly crouching: boolean;
+  /** The kid this player is wearing. */
+  readonly kidId: KidId;
+  /** Player two in co-op (#77). */
+  readonly p2: boolean;
 }
 
 export class World {
@@ -84,6 +88,31 @@ export class World {
   lightning = 0;
   nightId: string;
   player!: Player;
+  /** The second player in co-op (#77), or null. */
+  player2: Player | null = null;
+  /** Everyone in play: player one first. */
+  get players(): Player[] {
+    return this.player2 ? [this.player, this.player2] : [this.player];
+  }
+  /** The first player overlapping a rect, if any (for hazards and pickups). */
+  playerIn(r: { x: number; y: number; w: number; h: number }): Player | null {
+    for (const p of this.players) if (!p.dead && p.x < r.x + r.w && p.x + p.w > r.x && p.y < r.y + r.h && p.y + p.h > r.y) return p;
+    return null;
+  }
+  /** The player nearest a point (for anything that chases or faces someone). */
+  nearestPlayer(x: number, y = 0): Player {
+    let best = this.player;
+    let d = Infinity;
+    for (const p of this.players) {
+      if (p.dead) continue;
+      const dd = Math.abs(p.centerX - x) + Math.abs(p.centerY - y) * 0.5;
+      if (dd < d) {
+        d = dd;
+        best = p;
+      }
+    }
+    return best;
+  }
   bossActive: string | null = null;
   readonly events: WorldEvents;
 

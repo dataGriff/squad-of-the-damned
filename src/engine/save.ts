@@ -11,9 +11,13 @@ export interface Options {
   holdToJump: boolean;
   reducedFlash: boolean;
   touchControls: 'auto' | 'on' | 'off';
+  /** Two-player co-op (#77): player two on the right half of the keyboard, or on the second gamepad. */
+  coop: Coop;
   /** Assist mode (#78): help that never blocks progress. */
   assist: Assist;
 }
+
+export type Coop = 'off' | 'keys' | 'pad';
 
 export interface Assist {
   /** Simulation speed during nights: 1, 0.85 or 0.7. */
@@ -49,6 +53,8 @@ export interface SaveData {
   silver: number;
   options: Options;
   bindings?: Bindings;
+  /** Player two's keys (#77), if remapped. */
+  bindings2?: Bindings;
   deaths: { night: string; x: number; y: number }[];
   giantAlly: boolean;
   gameComplete: boolean;
@@ -91,6 +97,7 @@ export const DEFAULT_OPTIONS: Options = {
   holdToJump: false,
   reducedFlash: false,
   touchControls: 'auto',
+  coop: 'off',
   assist: { ...DEFAULT_ASSIST },
 };
 

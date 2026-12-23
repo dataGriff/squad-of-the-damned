@@ -223,6 +223,26 @@ function shotTable(c: Capturer): Record<string, () => void> {
       d.world.events.onCard?.('card-count');
       c.step(20);
     },
+    coop: () => {
+      // two players (#77): Ivy and Mo side by side on the graveyard path, numbered on the HUD
+      g.save.data.options.coop = 'keys';
+      g.save.data.kidsUnlocked = ['sling', 'garlic', 'big'];
+      night(1, 0.12);
+      const d = (g.scene as NightScene).debug;
+      const p2 = (g.scene as NightScene).player2!;
+      p2.respawn(d.player.x + 28, d.player.y + d.player.h);
+      c.step(20);
+    },
+    'coop-stray': () => {
+      // player two left behind off the left edge: the arrow in their colour, before the pull (#77)
+      g.save.data.options.coop = 'keys';
+      g.save.data.kidsUnlocked = ['sling', 'garlic', 'big'];
+      night(1, 0.4);
+      const d = (g.scene as NightScene).debug;
+      const p2 = (g.scene as NightScene).player2!;
+      p2.respawn(d.player.x - 420, groundAt(d, d.player.x - 420));
+      c.step(4);
+    },
     'story-upgrade': () => {
       g.replace(new StoryScene(g, [CHAPTERS['after-night3']], () => {}));
       c.step(10);

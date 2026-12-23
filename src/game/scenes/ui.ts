@@ -2,7 +2,7 @@
 import type { Renderer } from '../../engine/render';
 import { KEEPSAKES, kidUpgrades } from '../upgrades';
 import { SCREEN_H, SCREEN_W } from '../../engine/constants';
-import { ACTIONS, rebindKey, type Action } from '../../engine/input';
+import { ACTIONS, DEFAULT_P2_BINDINGS, rebindKey, type Action, type Bindings } from '../../engine/input';
 import { audio } from '../../engine/audio';
 import { Game, type Scene } from './scene';
 import { SLOTS, type Assist } from '../../engine/save';
@@ -302,7 +302,7 @@ export class HubScene implements Scene {
 export class OptionsScene implements Scene {
   overlay = true;
   private menu: Menu;
-  private static ITEMS = ['MUSIC', 'SOUND', 'CRT FILTER', 'HOLD TO JUMP', 'REDUCED FLASH', 'TOUCH PAD', 'ASSIST', 'REMAP KEYS', 'ERASE SAVE', 'BACK'];
+  private static ITEMS = ['MUSIC', 'SOUND', 'CRT FILTER', 'HOLD TO JUMP', 'REDUCED FLASH', 'TOUCH PAD', 'PLAYER 2', 'ASSIST', 'REMAP KEYS', 'ERASE SAVE', 'BACK'];
   constructor(private game: Game) {
     this.menu = new Menu(OptionsScene.ITEMS, (i) => this.act(OptionsScene.ITEMS[i], 0, true), () => game.pop());
     this.menu.onAdjust = (i, dx) => this.act(OptionsScene.ITEMS[i], dx, false);
@@ -333,6 +333,12 @@ export class OptionsScene implements Scene {
       case 'TOUCH PAD': {
         const modes = ['auto', 'on', 'off'] as const;
         if (toggle) o.touchControls = modes[(modes.indexOf(o.touchControls) + (dx || 1) + 3) % 3];
+        break;
+      }
+      case 'PLAYER 2': {
+        // co-op (#77): off, the right half of the keyboard, or the second gamepad
+        const modes = ['off', 'keys', 'pad'] as const;
+        if (toggle) o.coop = modes[(modes.indexOf(o.coop) + (dx || 1) + 3) % 3];
         break;
       }
       case 'ASSIST':
@@ -369,10 +375,11 @@ export class OptionsScene implements Scene {
       'HOLD TO JUMP': o.holdToJump ? 'ON' : 'OFF',
       'REDUCED FLASH': o.reducedFlash ? 'ON' : 'OFF',
       'TOUCH PAD': o.touchControls.toUpperCase(),
+      'PLAYER 2': { off: 'OFF', keys: 'KEYBOARD', pad: 'GAMEPAD 2' }[o.coop],
     };
     this.menu.items.forEach((it) => (it.value = vals[it.label]));
     const inner = dialogFrame(r, 'OPTIONS');
-    this.menu.draw(r, inner.x, inner.y, { rowHeight: 14, valueX: 136, dim: 'textSoft' });
+    this.menu.draw(r, inner.x, inner.y, { rowHeight: 13, valueX: 128, dim: 'textSoft' });
     prompt(r, this.game.prompts, 'left', '', inner.x, inner.y + inner.h - 8);
     prompt(r, this.game.prompts, 'right', 'CHANGE', inner.x + 14, inner.y + inner.h - 8);
   }
@@ -440,35 +447,63 @@ export class RemapScene implements Scene {
   private waiting = false;
   private actions: Action[] = ACTIONS.filter((a) => a !== 'menu');
   private menu: Menu;
+  /** Whose keys: left and right switch to player two's (#77). */
+  player: 1 | 2 = 1;
   constructor(private game: Game) {
     this.menu = new Menu([...this.actions.map((a) => a.toUpperCase()), 'BACK'], (i) => {
       if (i === this.actions.length) this.game.pop();
       else this.waiting = true;
     }, () => game.pop());
+    this.menu.onAdjust = () => {
+      this.player = this.player === 1 ? 2 : 1;
+      audio.play('menu');
+    };
+  }
+  private get keys() {
+    const c = this.game.coopSources;
+    return this.player === 1 ? this.game.keyboard : (c?.keys2 ?? null);
+  }
+  private get bindings(): Bindings {
+    return this.player === 1 ? this.game.bindings : (this.game.coopSources?.keys2.bindings ?? this.game.save.data.bindings2 ?? DEFAULT_P2_BINDINGS);
   }
   update(): void {
-    const kb = this.game.keyboard;
+    const kb = this.keys;
     if (this.waiting) {
+      // player two's keyboard listens while you remap it, even with co-op off
+      if (kb) {
+        kb.enabled = true;
+        kb.ignore = new Set();
+      }
       const code = kb?.lastCode();
       if (code && code !== 'Escape') {
-        this.game.bindings = rebindKey(this.game.bindings, this.actions[this.menu.index], code);
-        if (kb) kb.bindings = this.game.bindings;
-        this.game.save.data.bindings = this.game.bindings;
+        const next = rebindKey(this.bindings, this.actions[this.menu.index], code);
+        if (this.player === 1) {
+          this.game.bindings = next;
+          this.game.save.data.bindings = next;
+        } else this.game.save.data.bindings2 = next;
+        if (kb) kb.bindings = next;
         this.game.save.save();
         this.waiting = false;
+        this.game.applyCoop();
         audio.play('confirm');
-      } else if (code === 'Escape') this.waiting = false;
+      } else if (code === 'Escape') {
+        this.waiting = false;
+        this.game.applyCoop();
+      }
       return;
     }
     this.menu.update(this.game.input);
   }
   draw(r: Renderer): void {
+    const b = this.bindings;
     this.actions.forEach((a, i) => {
-      const keys = this.game.bindings.keys[a].map(keyName).join(' ');
+      const keys = b.keys[a].map(keyName).join(' ');
       this.menu.items[i].value = i === this.menu.index && this.waiting ? 'PRESS A KEY...' : keys;
     });
-    const inner = dialogFrame(r, 'REMAP KEYS');
+    const inner = dialogFrame(r, this.player === 1 ? 'REMAP KEYS' : 'PLAYER 2 KEYS');
     this.menu.draw(r, inner.x, inner.y, { rowHeight: 14, valueX: 88, dim: 'textSoft' });
+    prompt(r, this.game.prompts, 'left', '', inner.x, inner.y + inner.h - 8);
+    prompt(r, this.game.prompts, 'right', this.player === 1 ? 'PLAYER 2' : 'PLAYER 1', inner.x + 14, inner.y + inner.h - 8);
   }
 }
 

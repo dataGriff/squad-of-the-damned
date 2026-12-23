@@ -195,10 +195,7 @@ export class Boulder implements Entity {
       audio.play('break');
       return;
     }
-    const p = world.player;
-    if (overlaps(this.body, p)) {
-      p.hurt(world, this.body.x);
-    }
+    for (const p of world.players) if (overlaps(this.body, p)) p.hurt(world, this.body.x);
   }
   draw(r: Renderer, cx: number, cy: number, alpha: number): void {
     const b = this.body;
@@ -216,7 +213,7 @@ export class Bubble implements Entity {
   constructor(public x: number, public y: number, public vx: number, public vy: number) {}
   update(world: World, dt: number): void {
     this.life -= dt;
-    const p = world.player;
+    const p = world.nearestPlayer(this.x, this.y);
     const dx = p.centerX - this.x;
     const dy = p.centerY - this.y;
     const d = Math.hypot(dx, dy) || 1;
@@ -225,9 +222,10 @@ export class Bubble implements Entity {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     if (this.life <= 0 || world.map.rectSolid(this.x, this.y, this.w, this.h)) this.dead = true;
-    if (overlaps(this, p)) {
+    const hit = world.playerIn(this);
+    if (hit) {
       this.dead = true;
-      p.hurt(world, this.x);
+      hit.hurt(world, this.x);
     }
     // the player can pop bubbles with any shot
     for (const s of world.all<Shot>('shot')) {

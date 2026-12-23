@@ -13,6 +13,7 @@ import { TUNING as T } from './tuning';
 import { KIDS, type Kid, type KidId } from './squad';
 import type { Player as IPlayer, World } from './world';
 import type { Crate } from './objects';
+import type { InputState } from '../engine/input';
 import { FLASH_PAL } from './art/common';
 
 export class Player implements IPlayer {
@@ -22,7 +23,7 @@ export class Player implements IPlayer {
   body: Body;
   facing = 1;
   anim: Animator;
-  private kidId: KidId;
+  kidId: KidId;
   // jump tuning
   private coyote = 0;
   private buffer = 0;
@@ -92,8 +93,9 @@ export class Player implements IPlayer {
 
   /** Swap to a particular kid with the usual freeze, flash and sound. False if they don't fit here. */
   swapToKid(world: World, id: KidId): boolean {
+    if (world.players.some((p) => (p as unknown) !== this && p.kidId === id)) return false; // the other player has them (#77)
     if (!this.wear(world, KIDS[id])) return false;
-    world.squad.swapTo(id);
+    if (!this.p2) world.squad.swapTo(id);
     audio.play('swap');
     world.freezeFrame(T.swapFreezeTicks, this.reducedFlash ? undefined : 'white');
     world.particles.burst(this.centerX, this.centerY, 'white', 6, 50);
@@ -177,12 +179,21 @@ export class Player implements IPlayer {
     return true;
   }
 
+  /** Player two in co-op (#77): its own kid and its own input; the squad's active kid stays player one's. */
+  p2 = false;
+  /** This player's controls; player one reads the world's. */
+  input: InputState | null = null;
+  /** The kid this player is wearing. */
+  get kid(): Kid {
+    return KIDS[this.kidId];
+  }
+
   update(world: World, dt: number): void {
-    const kid = world.squad.kid;
-    const input = world.input;
+    const kid = this.p2 ? this.kid : world.squad.kid;
+    const input = this.input ?? world.input;
     const b = this.body;
     const map = world.map;
-    world.squad.tick();
+    if (!this.p2) world.squad.tick();
     if (this.invuln > 0) this.invuln -= dt;
     if (this.cooldown > 0) this.cooldown -= dt;
     if (this.abilityAnim > 0) this.abilityAnim -= dt;
@@ -193,9 +204,12 @@ export class Player implements IPlayer {
     // --- swap (#14): not during hit-stun; kids who wouldn't fit here are skipped. Pinned kids can swap (#76). ---
     if (input.pressed('swap') && this.hitStun <= 0 && world.squad.swapFreeze === 0 && !this.pounding) {
       const squad = world.squad;
-      const prev = squad.active;
+      const prev = this.p2 ? this.kidId : squad.active;
+      // in co-op, the other player's kid is taken (#77)
+      const taken = world.players.filter((p) => (p as unknown) !== this).map((p) => p.kidId);
       for (let i = 1; i < squad.unlocked.length; i++) {
         const next = squad.unlocked[(squad.unlocked.indexOf(prev) + i) % squad.unlocked.length];
+        if (taken.includes(next)) continue;
         if (this.swapToKid(world, next)) return;
       }
       audio.play('tick'); // nobody else fits here
@@ -381,9 +395,11 @@ export class Player implements IPlayer {
     // --- hazards ---
     if (map.rectHas(b.x + 2, b.y + b.h - 4, b.w - 4, 4, 'spike')) this.hurt(world, this.centerX - this.facing * 10);
     if (b.y > map.pixelHeight + 32) {
-      // fell out of the level
+      // fell out of the level: the end for player one; player two loses a heart and comes back beside them (#77)
       this.invuln = 0;
-      this.hurt(world, this.centerX, world.squad.hp);
+      if (this.p2) {
+        if (!this.hurt(world, this.centerX, 1) || !this.dead) this.respawn(world.player.centerX - this.w / 2, world.player.y + world.player.h);
+      } else this.hurt(world, this.centerX, world.squad.hp);
     }
 
     // --- crates (#17) ---
@@ -459,7 +475,7 @@ export class Player implements IPlayer {
   }
 
   private ability(world: World, kid: Kid, dt: number): void {
-    const input = world.input;
+    const input = this.input ?? world.input;
     const b = this.body;
     const sx = this.facing > 0 ? b.x + b.w : b.x;
     const sy = b.y + (this.crouching ? b.h / 2 : 8);
@@ -562,7 +578,7 @@ export class Player implements IPlayer {
     const y = b.py + (b.y - b.py) * alpha - cy;
     const sx = x + b.w / 2 - sheet.w / 2;
     const sy = y + b.h - sprite.h;
-    const pal = (this.worldRef?.squad.swapFlash ?? 0) > 0 ? FLASH_PAL : (this.worldRef?.squad.kid.palette ?? FLASH_PAL);
+    const pal = (this.worldRef?.squad.swapFlash ?? 0) > 0 && !this.p2 ? FLASH_PAL : this.p2 ? this.kid.palette : (this.worldRef?.squad.kid.palette ?? FLASH_PAL);
     // squash and stretch (#9) are drawn as dedicated land/jump frames, so pixels stay square
     r.sprite(sprite, pal, sx, sy, this.facing < 0);
   }

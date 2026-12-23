@@ -101,6 +101,18 @@ fewer for one) and cards (all three, or any for one), and one for all the
 night's pages. 7 is S, 5 A, 3 B, 1 C, else D. Par is 0.8 s a tile.
 Each field of a night's best is kept separately.
 
+## Two-player co-op (#77)
+
+Co-op is a second `Player` (`p2 = true`) on its own `InputState` (`Game.input2`), not a second squad.
+
+- **Who's who.** Player one's kid is the squad's active kid, as before. Player two wears another unlocked kid and swaps among those player one isn't wearing (and player one skips theirs). Hearts, silver, lives and pages stay shared, so the squad is still one squad. With one kid unlocked there's no player two.
+- **Controls.** Options → Player 2: *Keyboard* gives player two the right half of the keyboard (`DEFAULT_P2_BINDINGS`) and player one's keyboard ignores those codes (`Game.applyCoop`); *Gamepad 2* gives player two pad index 1 and player one's gamepad skips it. Player two's keys remap on the Remap Keys screen (left/right switches player) and save as `bindings2`.
+- **The world sees both.** Hazards, contact damage, pickups, cards, keepsakes and set-piece pushes loop over `world.players` or ask `world.playerIn(rect)`; enemies and bosses aim at `world.nearestPlayer(x, y)`. A few stay player one's on purpose: the fog's reveal circle, the Mummy's pin (its escape is player one's swap) and the winch reads player two's own kid.
+- **Camera.** `coopFocus` frames the midpoint, a quarter of the way toward whoever is ahead. When they're too far apart for one screen it follows the leader. The `Tether` marks the player left off screen with an arrow at the edge in their colour (accent for one, good for two) and pulls them to the leader after 2 s, once the leader is on the ground. Player two falling out of the level costs a heart and brings them back beside player one; player one falling out is still the end of that life.
+- **HUD.** Player two's portrait is lit in their palette with a good-coloured frame; small `1`/`2` badges mark which is whose.
+
+Tests: `test/coop.test.ts` (two input sources to two players, swap exclusion, shared hearts, pickups, the fall, the camera and the tether). Shots: `coop`, `coop-stray`.
+
 ## Segment vocabulary
 
 Nights are assembled from `src/game/levels/segments.ts`:

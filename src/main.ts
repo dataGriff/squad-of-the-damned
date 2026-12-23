@@ -1,7 +1,7 @@
 /** Bootstrap: renderer, input sources, save, scenes, fixed loop. */
 import { FixedLoop } from './engine/loop';
 import { Renderer } from './engine/render';
-import { DEFAULT_BINDINGS, GamepadSource, InputState, KeyboardSource, TouchSource, type Bindings } from './engine/input';
+import { DEFAULT_BINDINGS, DEFAULT_P2_BINDINGS, GamepadSource, InputState, KeyboardSource, TouchSource, type Bindings } from './engine/input';
 import { SaveStore } from './engine/save';
 import { audio } from './engine/audio';
 import { GifRecorder } from './engine/gif';
@@ -26,6 +26,12 @@ const keyboard = new KeyboardSource(input.addSource(), bindings, input);
 const gamepad = new GamepadSource(input.addSource(), bindings, input);
 const touch = new TouchSource(input.addSource(), root, input);
 const game = new Game(renderer, input, save, keyboard, touch, bindings);
+// player two (#77): the right half of the keyboard, or the second gamepad
+const bindings2: Bindings = save.data.bindings2 ? { ...DEFAULT_P2_BINDINGS, ...save.data.bindings2 } : DEFAULT_P2_BINDINGS;
+const keyboard2 = new KeyboardSource(game.input2.addSource(), bindings2, game.input2);
+const gamepad2 = new GamepadSource(game.input2.addSource(), bindings, game.input2);
+gamepad2.only = 1;
+game.coopSources = { keys1: keyboard, keys2: keyboard2, pad1: gamepad, pad2: gamepad2 };
 game.applyOptions();
 // sound captions (#78): every sound effect passes through here, even when muted
 audio.onPlay = (name) => {
@@ -68,6 +74,7 @@ let lastRender = performance.now();
 const loop = new FixedLoop({
   update: () => {
     gamepad.poll();
+    gamepad2.poll();
     game.update(1 / 60);
   },
   render: (alpha) => {
