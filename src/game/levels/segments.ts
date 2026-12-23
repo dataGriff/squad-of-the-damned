@@ -1,5 +1,6 @@
 /**
- * Level segment library. Every segment is 15 rows tall; nights are built by
+ * Level segment library. A segment is one screen (15 rows) tall, or a whole
+ * number of screens for a vertical section (#72); nights are built by
  * concatenating segments left-to-right (see nights.ts). Grammar is in tilemap.ts.
  */
 export const ROWS = 15;
@@ -7,17 +8,26 @@ export const ROWS = 15;
 export type Seg = string[];
 
 export function seg(rows: string[]): Seg {
-  if (rows.length !== ROWS) throw new Error(`Segment must have ${ROWS} rows, got ${rows.length}`);
+  if (rows.length < ROWS || rows.length % ROWS) throw new Error(`Segment must be a whole number of screens (${ROWS} rows each), got ${rows.length}`);
   const w = rows[0].length;
   for (const r of rows) if (r.length !== w) throw new Error(`Ragged segment row: '${r}' (${r.length} vs ${w})`);
   return rows;
 }
 
-/** Concatenate segments horizontally. */
+/** Concatenate segments horizontally (all the same height). */
 export function cat(...segs: Seg[]): string[] {
+  const h = segs[0].length;
+  for (const s of segs) if (s.length !== h) throw new Error(`cat: segments of different heights (${s.length} vs ${h})`);
   const out: string[] = [];
-  for (let y = 0; y < ROWS; y++) out.push(segs.map((s) => s[y]).join(''));
+  for (let y = 0; y < h; y++) out.push(segs.map((s) => s[y]).join(''));
   return out;
+}
+
+/** Stretch a segment to `rows` tall: filled above it (`top`) or below it, with `fill`. */
+export function pad(s: Seg, rows: number, fill: string, at: 'top' | 'bottom' = 'bottom'): Seg {
+  if (s.length === rows) return s;
+  const extra = Array.from({ length: rows - s.length }, () => fill.repeat(s[0].length));
+  return at === 'bottom' ? [...extra, ...s] : [...s, ...extra];
 }
 
 const E = '................';

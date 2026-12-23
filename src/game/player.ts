@@ -31,6 +31,13 @@ export class Player implements IPlayer {
   // state
   crouching = false;
   climbing = false;
+  private lookUpT = 0;
+  private lookDownT = 0;
+  /** What the camera should do vertically (#72): look after a held direction, lead a fall. */
+  get look(): { v: number; vy: number } {
+    return { v: this.lookUpT > Player.LOOK_DELAY ? -1 : this.lookDownT > Player.LOOK_DELAY ? 1 : 0, vy: this.body.vy };
+  }
+  static LOOK_DELAY = 0.45;
   hitStun = 0;
   invuln = 0;
   charge = 0;
@@ -235,6 +242,11 @@ export class Player implements IPlayer {
         return;
       }
     }
+
+    // --- look up / down (#72): hold a direction while standing still ---
+    const still = b.onGround && Math.abs(b.vx) < 5 && !this.climbing && !stunned;
+    this.lookUpT = still && input.isDown('up') && !onLadderTile ? this.lookUpT + dt : 0;
+    this.lookDownT = still && input.isDown('down') && !ladderBelow ? this.lookDownT + dt : 0;
 
     // --- crouch / crawl (#12) ---
     const wantCrouch = !stunned && b.onGround && input.isDown('down') && input.axisY > 0 && !this.climbing;

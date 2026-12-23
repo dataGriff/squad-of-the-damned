@@ -19,7 +19,13 @@ export type Lightning = 'none' | 'strike' | 'pulse';
 const STRIKE_SKY = pal('lavender', 'white', 'white');
 const PULSE_SKY = pal('indigo', 'violet', 'violet');
 
-export function drawBackdrop(r: Renderer, theme: Theme, camX: number, t: number, lightning: Lightning = 'none'): void {
+/**
+ * `rise` is how far the camera is above the level's bottom screen (#72).
+ * Outdoors the skyline sinks with parallax as you climb, so a tall level never
+ * shows the bottom edge of a far layer; the sky bands and pinned sprites (the
+ * moon) stay put. Indoors the wall repeats, a storey per screen.
+ */
+export function drawBackdrop(r: Renderer, theme: Theme, camX: number, t: number, lightning: Lightning = 'none', rise = 0): void {
   const layers = BACKDROPS[theme];
   const outdoors = layers.some((l) => l.sky);
   r.clear(lightning === 'strike' && outdoors ? 'white' : THEMES[theme].sky);
@@ -27,7 +33,13 @@ export function drawBackdrop(r: Renderer, theme: Theme, camX: number, t: number,
     const f = l.frames.length > 1 ? l.frames[Math.floor(t * (l.fps ?? 4)) % l.frames.length] : l.frames[0];
     const p = layerPalette(l, f, t, outdoors, lightning);
     if (p === null) continue;
-    drawLayer(r, l, f, p, camX, t);
+    if (outdoors) drawLayer(r, l, f, p, camX, t, l.sky || l.x !== undefined ? 0 : Math.round(rise * l.factor));
+    else {
+      // indoors the whole wall repeats a storey per screen, scrolling at half speed
+      const off = Math.round(rise / 2) % 240;
+      drawLayer(r, l, f, p, camX, t, off);
+      if (off) drawLayer(r, l, f, p, camX, t, off - 240);
+    }
   }
 }
 
@@ -51,9 +63,11 @@ export function layerPalette(l: BackLayer, f: Sprite, t: number, outdoors: boole
 }
 
 /** Draw one layer: pinned at `x`, or repeated across the screen with parallax and drift. */
-function drawLayer(r: Renderer, l: BackLayer, f: Sprite, p: SpritePalette, camX: number, t: number): void {
+function drawLayer(r: Renderer, l: BackLayer, f: Sprite, p: SpritePalette, camX: number, t: number, dy = 0): void {
+  const y = l.y + dy;
+  if (y >= 240) return;
   if (l.x !== undefined) {
-    r.sprite(f, p, l.x, l.y);
+    r.sprite(f, p, l.x, y);
     return;
   }
   const every = l.every ?? f.w;
@@ -61,12 +75,13 @@ function drawLayer(r: Renderer, l: BackLayer, f: Sprite, p: SpritePalette, camX:
   let x = -(((shift % every) + every) % every);
   // step back far enough that a sprite wider than its spacing still covers the left edge
   while (x + f.w > 0) x -= every;
-  for (x += every; x < SCREEN_W; x += every) r.sprite(f, p, x, l.y);
+  for (x += every; x < SCREEN_W; x += every) r.sprite(f, p, x, y);
 }
 
 /** Near silhouettes drawn in front of everything except the HUD (#55). */
-export function drawForeground(r: Renderer, theme: Theme, camX: number, t: number): void {
-  for (const l of FOREGROUND[theme]) drawLayer(r, l, l.frames[0], l.pal, camX, t);
+export function drawForeground(r: Renderer, theme: Theme, camX: number, t: number, rise = 0): void {
+  // the near silhouettes stand on the ground: they drop out of view as you climb (#72)
+  for (const l of FOREGROUND[theme]) drawLayer(r, l, l.frames[0], l.pal, camX, t, Math.round(rise * Math.max(1, l.factor)));
 }
 
 /**

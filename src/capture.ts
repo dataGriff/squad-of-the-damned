@@ -15,7 +15,8 @@ import { audio } from './engine/audio';
 import { NightScene } from './game/scenes/night';
 import { StoryScene } from './game/scenes/story';
 import { CHAPTERS } from './game/story';
-import { NIGHTS } from './game/levels/nights';
+import { NIGHTS, NIGHT_PARTS } from './game/levels/nights';
+import * as P from './game/levels/setpieces';
 import { MANUAL_PAGES } from './game/manual';
 import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
 import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
@@ -47,6 +48,16 @@ export interface CaptureApi {
 /** Shot setups. Each starts from `reset()`: a fresh save, seed 1 and a clock at zero. */
 function shotTable(c: Capturer): Record<string, () => void> {
   const g = c.game;
+  /** The top of the screen band (a 240px row of screens) holding y: shots place things relative to it (#72). */
+  const band = (y: number) => Math.floor(y / 240) * 240;
+  /** Point the camera at x on the band holding y. */
+  const snap = (d: NightScene['debug'], x: number, y: number) => d.world.camera.snapTo(x, band(y) + 120, 1);
+  /** The lowest floor in tile column tx: the y the player's feet stand at. */
+  const groundAt = (d: NightScene['debug'], x: number) => {
+    const tx = Math.floor(x / 16);
+    for (let ty = d.map.height - 1; ty >= 2; ty--) if (d.map.kindAt(tx, ty - 1) === 'empty' && d.map.kindAt(tx, ty - 2) === 'empty' && (d.map.isSolidKind(d.map.kindAt(tx, ty)) || d.map.kindAt(tx, ty) === 'oneway')) return ty * 16;
+    return d.map.pixelHeight - 32;
+  };
   const night = (i: number, at: number, pages: string[] = []) => {
     g.save.data.pages = pages;
     g.replace(new NightScene(g, NIGHTS[i]));
@@ -55,8 +66,9 @@ function shotTable(c: Capturer): Record<string, () => void> {
     c.step(10);
     const d = (g.scene as NightScene).debug;
     const x = Math.round(d.map.pixelWidth * at);
-    d.player.respawn(x, 208);
-    d.world.camera.snapTo(x, 120, 1);
+    const y = groundAt(d, x);
+    d.player.respawn(x, y);
+    snap(d, x, y - 1);
     c.step(45);
   };
   /** Walk into night i's arena with the boss's page found and let the fight start. */
@@ -64,8 +76,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
     night(i, 0, [page]);
     const d = (g.scene as NightScene).debug;
     const a = d.map.objectsOfType('arena')[0];
-    d.player.respawn(a.x + 24, 208);
-    d.world.camera.snapTo(a.x + 24, 120, 1);
+    d.player.respawn(a.x + 24, a.y + 208);
+    snap(d, a.x + 24, a.y);
     c.step(150);
   };
   /** A boss in its third phase (#76): `setup` runs once the phase has begun, then `frames` more pass. */
@@ -88,8 +100,31 @@ function shotTable(c: Capturer): Record<string, () => void> {
     d.player.respawn(tx * 16 + dx, (ty + 1) * 16);
     if (!d.player.wear(d.world, KIDS[kid])) throw new Error(`${kid} doesn't fit at ${tx},${ty}`);
     d.world.squad.swapTo(kid);
-    d.world.camera.snapTo(tx * 16 + 64, 120, 1);
+    snap(d, tx * 16 + 64, ty * 16);
     c.step(4);
+    return d;
+  };
+  /** The first column of a part in night i (#72). */
+  const partX = (i: number, part: unknown): number => {
+    let tx = 0;
+    for (const p of NIGHT_PARTS[NIGHTS[i].id]) {
+      if (p === part) return tx;
+      tx += (Array.isArray(p) ? p : p.rows)[0].length;
+    }
+    throw new Error('part not in night');
+  };
+  /** Night i as `kid`, standing at tile (tx, ty) of a vertical section, with the camera settled on them. */
+  const inShaft = (i: number, kid: KidId, part: unknown, tx: number, ty: number, look = 0) => {
+    night(i, 0);
+    const d = (g.scene as NightScene).debug;
+    const x = (partX(i, part) + tx) * 16;
+    const y = d.map.pixelHeight - 480 + ty * 16;
+    d.player.respawn(x, y);
+    if (!d.player.wear(d.world, KIDS[kid])) throw new Error(`${kid} doesn't fit`);
+    d.world.squad.swapTo(kid);
+    d.player.invuln = 1e9;
+    d.world.camera.snapTo(x, y - 16, 1);
+    c.step(look ? 50 : 30);
     return d;
   };
   const tileWhere = (d: NightScene['debug'], kind: string): [number, number] => {
@@ -214,7 +249,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
       }),
     'boss3-gill': () =>
       phaseThree(4, 'gill', 160, (d) => {
-        d.player.respawn(d.boss!.arenaX + 13 * 16 + 4, 80);
+        d.player.respawn(d.boss!.arenaX + 13 * 16 + 4, d.map.objectsOfType('arena')[0].y + 80);
       }),
     pause: () => {
       night(0, 0.1);
@@ -254,10 +289,10 @@ function shotTable(c: Capturer): Record<string, () => void> {
       // stand at Night 1's vent as Casey until the hint comes up (#79)
       night(0, 0);
       const d = (g.scene as NightScene).debug;
-      let vx = 0;
-      for (let tx = 0; tx < d.map.width && !vx; tx++) if (d.map.kindAt(tx, 12) === 'vent' || d.map.kindAt(tx, 13) === 'vent') vx = tx * 16;
-      d.player.respawn(vx - 40, 208);
-      d.world.camera.snapTo(vx - 40, 120, 1);
+      const [vtx, vty] = tileWhere(d, 'vent');
+      const vx = vtx * 16;
+      d.player.respawn(vx - 40, band(vty * 16) + 208);
+      snap(d, vx - 40, vty * 16);
       d.player.invuln = 1e9; // the rats would rather it were a death hint
       c.step(46 * 60);
       d.player.invuln = 0; // and stop the invulnerable flicker for the picture
@@ -302,21 +337,37 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.hold('left', 20);
       c.release('left');
     },
+    // vertical sections (#72): mid-climb, so the shot spans the seam between two screens
+    'vertical-attic': () => {
+      inShaft(0, 'little', P.MN_ATTIC, 7, 18);
+    },
+    'vertical-shaft': () => {
+      const d = inShaft(3, 'sling', P.SW_SHAFT, 4, 17);
+      c.hold('up', 30);
+      c.release('up');
+      d.player.invuln = 0;
+    },
+    'vertical-drop': () => {
+      // the outflow, looking down from a ledge at the surging channel below
+      const d = inShaft(4, 'big', P.DR_DROP, 6, 17);
+      c.hold('down', 50);
+      d.player.invuln = 0;
+    },
     'set-stairs': () => {
       night(0, 0);
       const d = (g.scene as NightScene).debug;
-      let x = 0;
-      for (let tx = 0; tx < d.map.width && !x; tx++) if (d.map.kindAt(tx, 11) === 'crumble') x = tx * 16;
-      d.player.respawn(x + 52, 150);
-      d.world.camera.snapTo(x + 120, 120, 1);
+      const [ctx, cty] = tileWhere(d, 'crumble');
+      const x = ctx * 16;
+      d.player.respawn(x + 52, band(cty * 16) + 150);
+      snap(d, x + 120, cty * 16);
       c.step(24);
     },
     'set-ballroom': () => {
       night(0, 0);
       const d = (g.scene as NightScene).debug;
       const ch = d.world.find<Chandelier>('chandelier')!;
-      d.player.respawn(ch.x - 60, 140);
-      d.world.camera.snapTo(ch.x + 40, 120, 1);
+      d.player.respawn(ch.x - 60, band(ch.cy) + 140);
+      snap(d, ch.x + 40, ch.cy);
       c.step(10);
       ch.hit(d.world);
       c.step(40);
@@ -325,8 +376,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(1, 0);
       const d = (g.scene as NightScene).debug;
       const fog = d.world.find<Fog>('fog')!;
-      d.player.respawn(fog.x + 90, 200);
-      d.world.camera.snapTo(fog.x + 140, 120, 1);
+      d.player.respawn(fog.x + 90, band(fog.y) + 200);
+      snap(d, fog.x + 140, fog.y);
       d.player.invuln = 1e9;
       c.step(20);
       d.player.invuln = 0;
@@ -335,8 +386,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(2, 0);
       const d = (g.scene as NightScene).debug;
       const sp = d.world.all<Sprinkler>('sprinkler');
-      d.player.respawn(sp[1].x - 24, 200);
-      d.world.camera.snapTo(sp[1].x + 40, 120, 1);
+      d.player.respawn(sp[1].x - 24, band(sp[1].y) + 200);
+      snap(d, sp[1].x + 40, sp[1].y);
       for (const s of sp) s.t = Sprinkler.OFF + Sprinkler.WARN + 0.3;
       c.step(12);
     },
@@ -344,8 +395,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(3, 0);
       const d = (g.scene as NightScene).debug;
       const f = d.world.find<Flood>('flood')!;
-      d.player.respawn(f.x + 150, 120);
-      d.world.camera.snapTo(f.x + 200, 120, 1);
+      d.player.respawn(f.x + 150, band(f.y) + 120);
+      snap(d, f.x + 200, f.y);
       d.player.invuln = 1e9;
       c.step(150);
       d.player.invuln = 0;
@@ -353,9 +404,9 @@ function shotTable(c: Capturer): Record<string, () => void> {
     'set-surge': () => {
       night(4, 0);
       const d = (g.scene as NightScene).debug;
-      const s = d.world.find<Surge>('surge')!;
-      d.player.respawn(s.x + 112, 100);
-      d.world.camera.snapTo(s.x + 150, 120, 1);
+      const s = d.world.all<Surge>('surge')[1]; // the channel's, not the outflow's (#72)
+      d.player.respawn(s.x + 112, band(s.y) + 100);
+      snap(d, s.x + 150, s.y);
       s.t = Surge.CALM + Surge.WARN + Surge.FLOOD / 2 - 10 / 60;
       c.step(10);
     },
@@ -365,7 +416,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
       const d = (g.scene as NightScene).debug;
       const a = d.world.entities.find((e): e is Armour => e instanceof Armour)!;
       d.player.respawn(a.x - 70, a.y);
-      d.world.camera.snapTo(a.x - 20, 120, 1);
+      snap(d, a.x - 20, a.y);
       d.player.invuln = 1e9;
       a.wake(d.world);
       c.step(50);
@@ -375,8 +426,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(1, 0);
       const d = (g.scene as NightScene).debug;
       const gh = d.world.entities.find((e): e is Ghost => e instanceof Ghost)!;
-      d.player.respawn(gh.x - 50, 200);
-      d.world.camera.snapTo(gh.x - 20, 120, 1);
+      d.player.respawn(gh.x - 50, band(gh.y) + 200);
+      snap(d, gh.x - 20, gh.y);
       d.player.invuln = 1e9;
       c.step(20);
       gh.revealed = 2;
@@ -388,10 +439,10 @@ function shotTable(c: Capturer): Record<string, () => void> {
       const d = (g.scene as NightScene).debug;
       const cr = d.world.entities.find((e): e is Crow => e instanceof Crow)!;
       d.player.respawn(cr.x + 70, cr.y + 40);
-      d.world.camera.snapTo(cr.x + 40, 120, 1);
+      snap(d, cr.x + 40, cr.y);
       d.player.invuln = 1e9;
       c.step(24 + 30);
-      d.world.camera.snapTo(cr.x + 40, 120, 1);
+      snap(d, cr.x + 40, cr.y);
       c.step(1);
       d.player.invuln = 0;
     },
@@ -400,7 +451,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
       const d = (g.scene as NightScene).debug;
       const m = d.world.entities.find((e): e is MumRat => e instanceof MumRat)!;
       d.player.respawn(m.x - 60, m.y - 8);
-      d.world.camera.snapTo(m.x, 120, 1);
+      snap(d, m.x, m.y);
       d.player.invuln = 1e9;
       c.step(10);
       m.hit(d.world, 'pebble', 1, m.x - 10);
@@ -411,8 +462,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
       night(4, 0);
       const d = (g.scene as NightScene).debug;
       const eel = d.world.entities.find((e): e is Eel => e instanceof Eel)!;
-      d.player.respawn(eel.x - 36, 150);
-      d.world.camera.snapTo(eel.x + 30, 120, 1);
+      d.player.respawn(eel.x - 36, band(eel.y) + 150);
+      snap(d, eel.x + 30, eel.y);
       d.player.invuln = 1e9;
       c.step(60);
       d.player.invuln = 0;

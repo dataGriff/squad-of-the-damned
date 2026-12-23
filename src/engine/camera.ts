@@ -8,10 +8,20 @@ export interface Rect {
   h: number;
 }
 
+/** What the target asks of the camera vertically (#72). */
+export interface Look {
+  /** -1 to look up, 1 to look down (a held direction while standing still). */
+  v?: number;
+  /** The target's vertical speed: a fast fall leads the view downward. */
+  vy?: number;
+}
+
 /**
  * Camera (#5): follows a target with horizontal look-ahead in the facing
  * direction, a dead-zone so small movements don't scroll, and lock zones that
  * pin the view (boss arenas). Clamped to level bounds. Also owns screen shake (#9).
+ * Vertically (#72) it has its own dead-zone, leads a long fall, and looks up
+ * or down on request.
  */
 export class Camera {
   x = 0;
@@ -23,7 +33,13 @@ export class Camera {
   lookSpeed = 90; // px/s the look-ahead offset moves
   deadZoneW = 24;
   deadZoneH = 32;
+  /** How far a held look up or down moves the view. */
+  lookV = 72;
+  /** How far ahead a fast fall leads. */
+  fallLead = 48;
   private look = 0;
+  /** The current vertical look offset (px, + is down). */
+  lookY = 0;
   lockZones: Rect[] = [];
   bounds: Rect = { x: 0, y: 0, w: SCREEN_W, h: SCREEN_H };
   shakeTime = 0;
@@ -48,7 +64,7 @@ export class Camera {
     return null;
   }
 
-  update(tx: number, ty: number, facing: number, dt: number): void {
+  update(tx: number, ty: number, facing: number, dt: number, want: Look = {}): void {
     this.px = this.x;
     this.py = this.y;
     const zone = this.lockFor(tx, ty);
@@ -67,6 +83,11 @@ export class Camera {
       const d = targetLook - this.look;
       const step = this.lookSpeed * dt;
       this.look += Math.abs(d) <= step ? d : Math.sign(d) * step;
+      const targetY = want.v ? want.v * this.lookV : (want.vy ?? 0) > 240 ? this.fallLead : 0;
+      const dy = targetY - this.lookY;
+      const stepY = this.lookSpeed * 1.5 * dt;
+      this.lookY += Math.abs(dy) <= stepY ? dy : Math.sign(dy) * stepY;
+      ty += this.lookY;
       const cx = this.x + SCREEN_W / 2 - this.look;
       const cy = this.y + SCREEN_H / 2;
       const hw = this.deadZoneW / 2;

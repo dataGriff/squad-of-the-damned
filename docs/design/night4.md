@@ -7,8 +7,9 @@
 2. **The boardwalk** (`SW_BOARDWALK`): rotting planks over slime and spikes. They give way behind you, so keep moving. Lamp.
 3. Frogs.
 4. **The flood** (`SW_FLOOD`): step in and slime rises behind you. Climb the ladder and platforms to the ledge before it catches you.
-5. **Pipe works** (`SW_PIPES`): Bruno breaks the collapsed culvert, then a crawl under the pipes, then only Pip fits through the vent to the Mummy's page. Lamp.
-6. Secret room (field notes: *Frogs* page), arena in the flooded gallery.
+5. **The shaft** (`SW_SHAFT`, vertical, #72): two screens tall. A long ladder with three rests and a bat climbs past a wall to the pipe tunnel. Cross it (lamp, silver, another bat) and drop down the far side into the water and a frog.
+6. **Pipe works** (`SW_PIPES`): Bruno breaks the collapsed culvert, then a crawl under the pipes, then only Pip fits through the vent to the Mummy's page. Lamp.
+7. Secret room (field notes: *Frogs* page), arena in the flooded gallery.
 
 ## Gimmick
 Everything learned so far, in water. Frogs can't turn mid-hop so you dodge by waiting.

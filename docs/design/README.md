@@ -57,6 +57,26 @@ The trick is introduced by a panel at the end of its night's after-chapter. At a
 
 `reach.ts` keeps every gate shut unless it is given the upgrade. `test/upgrades.test.ts` proves each keepsake is out of reach without its own upgrade (even with the other three) and in reach with it, and that every night can still be finished with no upgrades at all.
 
+## Vertical sections (#72)
+
+A night is as tall as its tallest part: one screen, or two where it has a
+vertical section. Every other part keeps its one-screen shape and `night()`
+pads it, sitting on the ground (rock above, indoors; sky outdoors) or, wrapped
+in `high()`, at the top. The arena is always on the bottom screen.
+
+| Night | Section | Shape |
+|---|---|---|
+| 1 | `MN_ATTIC` | up the stairwell, across the attic, drop down the far side |
+| 4 | `SW_SHAFT` | up a long ladder, along the pipe tunnel, drop into the water |
+| 5 | `DR_DROP` | the night starts on the top screen; down the outflow to the channels |
+
+The camera has a vertical dead-zone, leads a long fall, and looks up or down
+when you hold the direction standing still (after 0.45 s, so ladders and
+crouching come first). Outdoor skylines sink with parallax as you climb, and
+indoor walls repeat a storey per screen. `test/vertical.test.ts` proves each
+climb is on the route: wall off the top screen and the arena can't be reached.
+Capture shots: `vertical-attic`, `vertical-shaft`, `vertical-drop`.
+
 ## Segment vocabulary
 
 Nights are assembled from `src/game/levels/segments.ts`:

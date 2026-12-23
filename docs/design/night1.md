@@ -9,9 +9,10 @@
 4. Hall with bats: the first flying enemy.
 5. **The ballroom** (`MN_BALLROOM`): five rats under two chandeliers. From the balcony, shoot a chandelier and it lands on them. Heart on the balcony, lamp.
 6. **The library** (`MN_LIBRARY`): a ladder up to the gallery and across the reading room roof. Bruno can break the bookcase into the room for silver and a heart.
-7. **The cellar** (`MN_CELLAR`, upgrade gate, #74): a raised floor with a cracked patch. Only Bruno's ground pound (from the Wolfman, Night 3) breaks it. Below is a sealed cellar with *a silver candlestick*, silver and a heart.
-8. **The vault** (`MN_LATCH`, upgrade gate, #74): iron bars over a vault, and a latch bolted flush against a low wall at the far end of the room. It only lifts when struck from behind, so only a shot bouncing back off that wall works: Casey's ricochet, from this night's own boss. Inside: *the Count's cufflink* and silver.
-9. Secret room above two vents (field notes: *Bats* page), then the ballroom arena.
+7. **The attic stairwell** (`MN_ATTIC`, vertical, #72): two screens tall. A wall blocks the hall, so you zigzag up ten landings to the attic, cross it past a bat to a lamp, and drop through the hole on the far side, past another bat, to a rat at the bottom.
+8. **The cellar** (`MN_CELLAR`, upgrade gate, #74): a raised floor with a cracked patch. Only Bruno's ground pound (from the Wolfman, Night 3) breaks it. Below is a sealed cellar with *a silver candlestick*, silver and a heart.
+9. **The vault** (`MN_LATCH`, upgrade gate, #74): iron bars over a vault, and a latch bolted flush against a low wall at the far end of the room. It only lifts when struck from behind, so only a shot bouncing back off that wall works: Casey's ricochet, from this night's own boss. Inside: *the Count's cufflink* and silver.
+10. Secret room above two vents (field notes: *Bats* page), then the ballroom arena.
 
 ## Gimmick
 Learning that the squad is one body with four shapes: the vent cannot be passed by anyone but Pip, so the swap is taught by a wall rather than a tutorial box.

@@ -30,17 +30,22 @@ export interface Zone {
 export interface Piece {
   rows: Seg;
   zones: Zone[];
+  /** Where a one-screen piece sits in a taller night (#72): on the ground (default) or at the top. */
+  at?: 'top' | 'bottom';
 }
 
-/** A grid to draw a piece on: empty above, ground on the bottom two rows. */
+/** A grid to draw a piece on: empty above, ground on the bottom two rows. `h` rows tall: a screen, or more for a vertical section (#72). */
 class Grid {
   cells: string[][];
   zones: Zone[] = [];
-  constructor(readonly w: number) {
-    this.cells = Array.from({ length: ROWS }, (_, y) => Array(w).fill(y >= ROWS - 2 ? '#' : '.'));
+  constructor(
+    readonly w: number,
+    readonly h = ROWS,
+  ) {
+    this.cells = Array.from({ length: h }, (_, y) => Array(w).fill(y >= h - 2 ? '#' : '.'));
   }
   put(x: number, y: number, ch: string): this {
-    if (x < 0 || x >= this.w || y < 0 || y >= ROWS) throw new Error(`put outside the piece: ${x},${y}`);
+    if (x < 0 || x >= this.w || y < 0 || y >= this.h) throw new Error(`put outside the piece: ${x},${y}`);
     this.cells[y][x] = ch;
     return this;
   }
@@ -63,10 +68,15 @@ class Grid {
   }
 }
 
-function piece(w: number, draw: (g: Grid) => void): Piece {
-  const g = new Grid(w);
+function piece(w: number, draw: (g: Grid) => void, h = ROWS): Piece {
+  const g = new Grid(w, h);
   draw(g);
   return { rows: seg(g.cells.map((r) => r.join(''))), zones: g.zones };
+}
+
+/** A one-screen part placed at the top of a taller night, to descend from (#72). */
+export function high(p: Seg | Piece): Piece {
+  return 'rows' in p ? { ...p, at: 'top' } : { rows: p, zones: [], at: 'top' };
 }
 
 /* ------------------------------------------------------------------ */
@@ -110,6 +120,22 @@ export const MN_FIREPLACE = piece(16, (g) => {
   g.put(4, 11, ';').put(11, 11, ';');
   g.put(12, 12, 'M');
 });
+
+/** Vertical section (#72): two screens tall. A wall blocks the hall, so up the stairwell to the attic and down the far side. */
+export const MN_ATTIC = piece(
+  24,
+  (g) => {
+    g.box(0, 23, 0, 1, '#'); // the roof
+    g.box(11, 13, 7, 27, '#'); // the wall the stairs climb past
+    // the stairwell: landings zigzag up, two rows apart
+    for (let i = 0; i < 10; i++) g.row(i % 2 ? 6 : 2, i % 2 ? 9 : 5, 26 - i * 2, '-');
+    // the attic floor, with a hole down the far side
+    g.row(10, 18, 6, '#').row(22, 23, 6, '#');
+    g.put(12, 5, 'L').put(16, 5, 'S').put(15, 3, 'b').put(17, 5, ';');
+    g.put(18, 16, 'b').put(17, 27, 'r');
+  },
+  30,
+);
 
 /** Upgrade gate (#74, the ground pound): a raised floor with a cracked patch over a sealed cellar. */
 export const MN_CELLAR = piece(16, (g) => {
@@ -262,6 +288,21 @@ export const SW_PIPES = piece(32, (g) => {
   g.put(3, 11, ';').put(18, 12, ';');
 });
 
+/** Vertical section (#72): two screens tall. Up a long ladder to the pipe tunnel, along it, and drop into the water on the far side. */
+export const SW_SHAFT = piece(
+  24,
+  (g) => {
+    g.box(0, 23, 0, 2, '#'); // the tunnel roof
+    g.box(10, 12, 8, 27, '#');
+    g.col(4, 4, 27, 'H');
+    g.row(5, 8, 20, '-').row(5, 8, 14, '-').row(5, 9, 8, '-'); // rests on the way up, and the step off the top
+    g.row(10, 17, 8, '#').row(22, 23, 8, '#'); // the tunnel floor, open over the drop
+    g.row(13, 22, 27, '~');
+    g.put(14, 7, 'L').put(16, 7, 'S').put(19, 4, 'b').put(8, 11, 'b').put(17, 27, 'f').put(21, 7, ';');
+  },
+  30,
+);
+
 /* ------------------------------------------------------------------ */
 /* Night 5: the storm drain                                             */
 /* ------------------------------------------------------------------ */
@@ -299,6 +340,20 @@ export const DR_OUTFLOW = piece(32, (g) => {
 
 const E = '................';
 const G = '################';
+/** Vertical section (#72): two screens tall, entered at the top. Down the outflow on ledges into a channel that surges. */
+export const DR_DROP = piece(
+  24,
+  (g) => {
+    g.box(0, 3, 13, 29, '#'); // the lip you come over
+    g.box(20, 23, 0, 24, '#'); // the far wall; the way on is at the bottom
+    g.row(5, 8, 17, '-').row(11, 14, 20, '-').row(5, 8, 23, '-').row(14, 18, 24, '-');
+    g.row(4, 19, 27, '~');
+    g.put(12, 27, 'e').put(10, 15, 'b').put(7, 22, 'S');
+    g.zone('surge', 4, 24, 23, 27, { dir: -1 });
+  },
+  30,
+);
+
 /** The secret room from segments.ts, with field-notes pages in it: the night's signature enemy (#73) first. */
 export const SECRET_NOTES: Seg = seg([E, E, '..############..', '..#..........#..', '..#.Sn....nS.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '......---.......', E, E, G, G]);
 export const SECRET_NOTE: Seg = seg([E, E, '..############..', '..#..........#..', '..#.S..n...S.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '......---.......', E, E, G, G]);

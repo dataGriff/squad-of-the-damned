@@ -262,7 +262,8 @@ export class NightScene implements Scene {
   private setArenaWalls(a: ArenaDef, closed: boolean): void {
     const tx0 = Math.floor(a.x / TILE);
     const tx1 = tx0 + Math.floor(a.w / TILE) - 1;
-    for (const ty of [11, 12]) {
+    const row0 = Math.floor(a.y / TILE); // the arena's top row: it is the level's bottom screen (#72)
+    for (const ty of [row0 + 11, row0 + 12]) {
       for (const tx of [tx0, tx1]) {
         if (this.map.kindAt(tx, ty) === 'solid' && !closed) this.map.setTile(tx, ty, 0);
         else if (closed) this.map.setTile(tx, ty, 14);
@@ -425,7 +426,7 @@ export class NightScene implements Scene {
           b.vx = 0;
         }
       }
-    this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt);
+    this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt, this.player.look);
     this.showHint(this.hints?.tick(dt, this.player.centerX, this.player.centerY, this.squad.active) ?? null);
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if (this.theme === 'graveyard' || this.theme === 'drain') {
@@ -467,7 +468,8 @@ export class NightScene implements Scene {
   draw(r: Renderer, alpha: number): void {
     const cam = this.camera.offset(alpha);
     const stormy = this.theme === 'graveyard' || this.theme === 'drain';
-    drawBackdrop(r, this.theme, cam.x, this.world.time, stormy ? this.storm.state(this.game.save.data.options.reducedFlash) : 'none');
+    const rise = Math.max(0, this.map.pixelHeight - SCREEN_H - cam.y);
+    drawBackdrop(r, this.theme, cam.x, this.world.time, stormy ? this.storm.state(this.game.save.data.options.reducedFlash) : 'none', rise);
     // tiles
     const frame = Math.floor(this.world.time * 3);
     const kindAt = (x: number, y: number) => this.map.kindAt(x, y);
@@ -500,7 +502,7 @@ export class NightScene implements Scene {
     const ents = [...this.world.entities].sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0));
     for (const e of ents) if (!e.dead || e === (this.player as Entity)) e.draw(r, cam.x, cam.y, alpha);
     this.particles.draw(r, cam.x, cam.y);
-    drawForeground(r, this.theme, cam.x, this.world.time);
+    drawForeground(r, this.theme, cam.x, this.world.time, rise);
     if (this.heatmap) this.drawHeatmap(r, cam.x, cam.y);
     // hit / swap flash
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
