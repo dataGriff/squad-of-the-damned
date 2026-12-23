@@ -24,8 +24,10 @@ jobs:
           name: web-build
           path: dist
   visual:
-    # golden screenshots, safe-area/glyph/palette checks and the style guide (#66)
-    runs-on: ubuntu-latest
+    # golden screenshots, safe-area/glyph/palette checks and the style guide (#66).
+    # Pinned: Playwright 1.56 has no Chromium for ubuntu-latest (26.04), and a fixed
+    # image keeps the screenshot environment stable.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
