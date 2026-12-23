@@ -40,6 +40,8 @@ export const BOX = { x: 16, y: 20, w: 224, h: 112 };
 export interface Panel {
   text: string;
   art: (r: Renderer, t: number) => void;
+  /** A stinger to play as the panel opens (#81). */
+  sound?: string;
 }
 export interface Chapter {
   id: string;
@@ -73,6 +75,7 @@ function upgradePanel(id: UpgradeId, text: string): Panel {
   const kid = KIDS[up.kid];
   return {
     text,
+    sound: 'upgrade',
     art: (r, t) => {
       r.rect(BOX.x, BOX.y, BOX.w, BOX.h, 'black');
       r.dither(BOX.x + 8, BOX.y + 8, 72, 80, 'darkGrey');

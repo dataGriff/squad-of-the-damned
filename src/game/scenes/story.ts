@@ -12,8 +12,9 @@ export const TEXT_COLS = 26;
 const CPS = 32;
 
 export class StoryScene implements Scene {
-  private panels: { chapter: string; text: string; art: Chapter['panels'][number]['art'] }[];
+  private panels: { chapter: string; text: string; art: Chapter['panels'][number]['art']; sound?: string }[];
   private index = 0;
+  private sounded = -1;
   private shown = 0;
   private t = 0;
   private lastBlip = 0;
@@ -43,6 +44,10 @@ export class StoryScene implements Scene {
 
   update(dt: number): void {
     if (this.finished || !this.panels.length) return;
+    if (this.sounded !== this.index) {
+      this.sounded = this.index;
+      if (this.current.sound) audio.play(this.current.sound);
+    }
     this.t += dt;
     const input = this.game.input;
     const full = this.current.text.length;

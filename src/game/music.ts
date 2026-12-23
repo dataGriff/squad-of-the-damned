@@ -1,12 +1,19 @@
 /**
  * Songs (#41): tracker patterns for the four APU-style channels. Notes are
  * 16ths; `==` holds, `--` rests. Each night gets its own theme.
+ *
+ * Adaptive layers (#81): each night's song gains a driving drum part near the
+ * arena or when hearts run low; the boss song adds a part and speeds up a gear
+ * at each phase; the finale speeds up and drives in its last 30 seconds.
  */
-import type { Song } from '../engine/audio';
+import type { Layer, Song } from '../engine/audio';
 
 const BASS = (a: string, b: string) => `${a}2 == -- ${a}2 ${a}2 == -- ${a}3 ${b}2 == -- ${b}2 ${b}2 == -- ${b}3`;
 const KICK_SNARE = 'N2 -- -- -- N6 -- -- -- N2 -- N2 -- N6 -- -- N4';
 const HAT = 'N7 -- N7 -- N7 -- N7 -- N7 -- N7 -- N7 -- N7 N7';
+/** The drums a night picks up when things get close (#81). */
+export const DRIVE = 'N2 N7 N7 N7 N6 N7 N2 N7 N2 N7 N2 N7 N6 N7 N6 N4';
+const NIGHT_LAYERS: Layer[] = [{ at: 1, over: { noise: DRIVE } }];
 
 export const SONGS: Record<string, Song> = {
   title: {
@@ -32,6 +39,7 @@ export const SONGS: Record<string, Song> = {
   },
   night1: {
     name: 'night1',
+    layers: NIGHT_LAYERS,
     bpm: 128,
     duty: { pulse1: 0.25, pulse2: 0.5 },
     order: [0, 0, 1, 2],
@@ -43,6 +51,7 @@ export const SONGS: Record<string, Song> = {
   },
   night2: {
     name: 'night2',
+    layers: NIGHT_LAYERS,
     bpm: 100,
     duty: { pulse1: 0.5, pulse2: 0.125 },
     order: [0, 1],
@@ -53,6 +62,7 @@ export const SONGS: Record<string, Song> = {
   },
   night3: {
     name: 'night3',
+    layers: NIGHT_LAYERS,
     bpm: 140,
     duty: { pulse1: 0.125, pulse2: 0.25 },
     order: [0, 1, 0, 2],
@@ -64,6 +74,7 @@ export const SONGS: Record<string, Song> = {
   },
   night4: {
     name: 'night4',
+    layers: NIGHT_LAYERS,
     bpm: 104,
     duty: { pulse1: 0.25, pulse2: 0.5 },
     order: [0, 1],
@@ -74,6 +85,7 @@ export const SONGS: Record<string, Song> = {
   },
   night5: {
     name: 'night5',
+    layers: NIGHT_LAYERS,
     bpm: 120,
     duty: { pulse1: 0.5, pulse2: 0.25 },
     order: [0, 1],
@@ -85,6 +97,7 @@ export const SONGS: Record<string, Song> = {
   night6: {
     // the hotel (#80): a tiptoeing lounge walk, brushed hats, a walking bass with nobody walking it
     name: 'night6',
+    layers: NIGHT_LAYERS,
     bpm: 108,
     duty: { pulse1: 0.125, pulse2: 0.25 },
     order: [0, 1, 0, 2],
@@ -97,6 +110,12 @@ export const SONGS: Record<string, Song> = {
   boss: {
     name: 'boss',
     bpm: 150,
+    // phase 2: a pulse counter-line and a notch faster; phase 3: double-time drums and faster again
+    tempo: [1, 1.08, 1.16],
+    layers: [
+      { at: 1, over: [{ pulse2: 'E5 -- B4 -- E5 -- B4 -- C5 -- G4 -- C5 -- G4 --' }, { pulse2: 'F5 -- C5 -- F5 -- C5 -- B4 -- F#4 -- B4 -- F#4 --' }] },
+      { at: 2, over: { noise: 'N2 N7 N6 N7 N2 N2 N6 N7 N2 N7 N6 N7 N2 N2 N6 N6' } },
+    ],
     duty: { pulse1: 0.125, pulse2: 0.125 },
     order: [0, 1],
     patterns: [
@@ -107,6 +126,9 @@ export const SONGS: Record<string, Song> = {
   finale: {
     name: 'finale',
     bpm: 160,
+    // the last 30 seconds: faster, and the drums never let up
+    tempo: [1, 1.2],
+    layers: [{ at: 1, over: { noise: 'N2 N7 N6 N7 N2 N7 N6 N7 N2 N7 N6 N7 N2 N6 N6 N6' } }],
     duty: { pulse1: 0.25, pulse2: 0.5 },
     order: [0, 1],
     patterns: [

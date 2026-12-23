@@ -2,6 +2,7 @@
  * A night (#31, #33, #28): loads the level, runs the world, handles the boss
  * arena, checkpoints, lives/continue, the finale timer and the demo autopilot.
  */
+import { musicIntensity } from '../adaptive';
 import { Camera, type Look } from '../../engine/camera';
 import { Particles } from '../../engine/particles';
 import { TileMap, type MapObject } from '../../engine/tilemap';
@@ -244,6 +245,7 @@ export class NightScene implements Scene {
         this.state = 'cleared';
         this.stateT = 0;
         audio.playSong(SONGS.win);
+        audio.play('clear');
         if (this.night) this.game.save.clearNight(this.night.number);
         this.game.save.data.silver = this.squad.silver;
         this.game.save.save();
@@ -431,6 +433,7 @@ export class NightScene implements Scene {
         }
       }
     }
+    audio.setIntensity(this.musicIntensity());
     if (this.timer !== null) {
       this.timer -= dt;
       if (this.timer <= 0) {
@@ -591,6 +594,14 @@ export class NightScene implements Scene {
         if (this.stateT > 0.8) write(r, 'alert', this.lives > 0 ? 'OUCH!' : 'THE SQUAD IS DOWN', cx, 108, { align: 'center' });
         break;
     }
+  }
+
+  /** How hard the music pushes right now (#81). */
+  musicIntensity(): number {
+    const next = this.arenas.find((a) => !a.started && a.boss !== 'none');
+    const players = this.player2 ? [this.player, this.player2] : [this.player];
+    const toArena = next ? Math.min(...players.map((p) => Math.max(0, next.x - p.centerX))) : null;
+    return musicIntensity({ bossPhase: this.boss && this.boss.defeatTime < 0 ? this.boss.machine.phaseIndex : null, timer: this.timer, toArena, hp: this.squad.hp, maxHp: this.squad.maxHp });
   }
 
   /** What the camera follows (#77). */

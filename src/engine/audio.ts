@@ -9,6 +9,12 @@
  * SFX are generated on the same four channel types with a *channel budget*:
  * each effect declares which channel it uses and, while it plays, the music on
  * that channel ducks so effects never clash with the tune.
+ *
+ * Adaptive music (#81): a song can carry layers, extra channels laid over its
+ * patterns from a given intensity up, and a tempo per intensity. The game sets
+ * the intensity; the sequencer picks it up on the next beat, never restarting
+ * the song, so nothing drops out at a change. Stingers are short jingles that
+ * duck the music the same way effects do.
  */
 export type Channel = 'pulse1' | 'pulse2' | 'tri' | 'noise';
 export const CHANNELS: Channel[] = ['pulse1', 'pulse2', 'tri', 'noise'];
@@ -26,6 +32,106 @@ export interface Song {
   order: number[];
   /** Pulse duty per channel (0.125, 0.25, 0.5). */
   duty?: { pulse1?: number; pulse2?: number };
+  /** Adaptive layers (#81), laid over the base from intensity `at` up. */
+  layers?: Layer[];
+  /** Tempo multiplier per intensity (#81); missing entries keep the last one. */
+  tempo?: number[];
+}
+/** Channels laid over a song's patterns: one pattern for all of them, or one per pattern index. */
+export interface Layer {
+  at: number;
+  over: Pattern | Pattern[];
+}
+
+/** The highest intensity a song does anything different at. */
+export function maxIntensity(song: Song): number {
+  return Math.max(0, ...(song.layers ?? []).map((l) => l.at), (song.tempo?.length ?? 1) - 1);
+}
+
+/** The pattern actually played for pattern `index` at an intensity: the base with every layer at or below it on top (#81). */
+export function arrange(song: Song, index: number, intensity: number): Pattern {
+  const out: Pattern = { ...song.patterns[index] };
+  for (const l of song.layers ?? []) {
+    if (l.at > intensity) continue;
+    const over = Array.isArray(l.over) ? l.over[index % l.over.length] : l.over;
+    for (const c of CHANNELS) if (over[c]) out[c] = over[c];
+  }
+  return out;
+}
+
+/** Tempo at an intensity. */
+export function bpmAt(song: Song, intensity: number): number {
+  const t = song.tempo;
+  return song.bpm * (t?.length ? t[Math.min(intensity, t.length - 1)] : 1);
+}
+
+/** One note to play: on a channel, at a pitch (or noise band), for `len` steps. */
+export interface Note {
+  channel: Channel;
+  hz: number;
+  len: number;
+}
+
+/**
+ * The tracker's position and choices, without any audio (#81), so it can be
+ * tested: `next()` returns the notes that start on this step and how long the
+ * step lasts, then moves on. Intensity changes wait for the next beat (every
+ * four steps), and the position carries on through them and round the loop.
+ */
+export class Sequencer {
+  orderPos = 0;
+  stepPos = 0;
+  intensity = 0;
+  private wanted = 0;
+  private cache = new Map<string, Step[]>();
+  constructor(readonly song: Song) {}
+
+  setIntensity(n: number): void {
+    this.wanted = Math.max(0, Math.min(maxIntensity(this.song), Math.floor(n)));
+  }
+  get pending(): number {
+    return this.wanted;
+  }
+  /** Seconds per 16th at the current intensity. */
+  get stepDur(): number {
+    return 60 / bpmAt(this.song, this.intensity) / 4;
+  }
+  get patternIndex(): number {
+    return this.song.order[this.orderPos % this.song.order.length];
+  }
+
+  private steps(index: number, c: Channel, len: number): Step[] {
+    const key = `${index}:${this.intensity}:${c}`;
+    let s = this.cache.get(key);
+    if (!s) this.cache.set(key, (s = parsePattern(arrange(this.song, index, this.intensity)[c], len)));
+    return s;
+  }
+
+  next(): { notes: Note[]; dur: number } {
+    if (this.stepPos % 4 === 0) this.intensity = this.wanted;
+    const index = this.patternIndex;
+    const pat = arrange(this.song, index, this.intensity);
+    const len = patternLength(pat);
+    const notes: Note[] = [];
+    for (const c of CHANNELS) {
+      let acc = 0;
+      for (const s of this.steps(index, c, len)) {
+        if (acc === this.stepPos) {
+          if (s.hz !== null) notes.push({ channel: c, hz: s.hz, len: s.len });
+          break;
+        }
+        acc += s.len;
+        if (acc > this.stepPos) break;
+      }
+    }
+    const dur = this.stepDur;
+    this.stepPos++;
+    if (this.stepPos >= len) {
+      this.stepPos = 0;
+      this.orderPos = (this.orderPos + 1) % this.song.order.length;
+    }
+    return { notes, dur };
+  }
 }
 
 const NOTE_INDEX: Record<string, number> = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -68,8 +174,9 @@ export function parsePattern(src: string | undefined, length = 16): Step[] {
   return out;
 }
 
-export function patternLength(p: Pattern): number {
-  let n = 16;
+/** Steps in a pattern: its longest channel, and at least `min` (16 for songs, a bar). */
+export function patternLength(p: Pattern, min = 16): number {
+  let n = min;
   for (const c of CHANNELS) {
     const s = p[c];
     if (s) n = Math.max(n, s.trim().split(/\s+/).filter(Boolean).length);
@@ -96,7 +203,6 @@ export const SFX: Record<string, SfxDef> = {
   hurt: { channel: 'pulse2', freq: [440, 110], duration: 0.3, slide: 'exp', duty: 0.125 },
   swap: { channel: 'pulse2', freq: [330, 330], duration: 0.18, arp: [0, 4, 7, 12], duty: 0.5 },
   pickup: { channel: 'pulse1', freq: [880, 880], duration: 0.22, arp: [0, 7, 12, 19], duty: 0.25 },
-  page: { channel: 'pulse1', freq: [523, 523], duration: 0.5, arp: [0, 4, 7, 12, 16, 19], duty: 0.5 },
   shoot: { channel: 'pulse2', freq: [900, 300], duration: 0.08, slide: 'exp', duty: 0.125 },
   charge: { channel: 'pulse2', freq: [200, 1200], duration: 0.5, slide: 'exp', duty: 0.125, volume: 0.3 },
   bomb: { channel: 'noise', freq: [9, 1], duration: 0.4, volume: 0.7 },
@@ -110,7 +216,6 @@ export const SFX: Record<string, SfxDef> = {
   stun: { channel: 'pulse2', freq: [660, 660], duration: 0.3, arp: [0, -2, 0, -2, 0, -2], duty: 0.25 },
   menu: { channel: 'pulse1', freq: [660, 660], duration: 0.05, duty: 0.25, volume: 0.5 },
   confirm: { channel: 'pulse1', freq: [660, 660], duration: 0.2, arp: [0, 5, 12], duty: 0.25 },
-  checkpoint: { channel: 'pulse1', freq: [440, 440], duration: 0.4, arp: [0, 4, 7, 4, 7, 12], duty: 0.5 },
   tick: { channel: 'noise', freq: [2, 2], duration: 0.03, volume: 0.4 },
   splash: { channel: 'noise', freq: [4, 7], duration: 0.3, volume: 0.5 },
   die: { channel: 'pulse1', freq: [660, 55], duration: 1.0, slide: 'exp', duty: 0.5 },
@@ -123,7 +228,38 @@ export const SFX: Record<string, SfxDef> = {
   flutter: { channel: 'noise', freq: [10, 6], duration: 0.5, volume: 0.45 },
   latch: { channel: 'pulse2', freq: [220, 220], duration: 0.25, arp: [0, 12, 7], duty: 0.25 },
   keepsake: { channel: 'pulse1', freq: [523, 523], duration: 0.7, arp: [0, 7, 12, 16, 19, 24], duty: 0.5 },
+  // a voice for each kid (#81): a short blip on swap, a lower yelp when hurt
+  'swap:sling': { channel: 'pulse2', freq: [660, 660], duration: 0.16, arp: [0, 7, 12], duty: 0.125 },
+  'swap:garlic': { channel: 'pulse2', freq: [392, 392], duration: 0.2, arp: [0, 3, 7, 3], duty: 0.5 },
+  'swap:big': { channel: 'tri', freq: [131, 131], duration: 0.2, arp: [0, 0, 7], volume: 1 },
+  'swap:little': { channel: 'pulse2', freq: [988, 988], duration: 0.14, arp: [0, 12, 0, 12], duty: 0.25 },
+  'hurt:sling': { channel: 'pulse2', freq: [880, 220], duration: 0.28, slide: 'exp', duty: 0.125 },
+  'hurt:garlic': { channel: 'pulse2', freq: [520, 160], duration: 0.3, slide: 'exp', duty: 0.5 },
+  'hurt:big': { channel: 'tri', freq: [220, 70], duration: 0.32, slide: 'exp', volume: 1 },
+  'hurt:little': { channel: 'pulse2', freq: [1320, 330], duration: 0.24, slide: 'exp', duty: 0.25 },
 };
+
+/** A short jingle (#81): its own little pattern at its own tempo, played once over the music, which ducks under it. */
+export interface Stinger {
+  bpm: number;
+  pattern: Pattern;
+  duty?: number;
+}
+export const STINGERS: Record<string, Stinger> = {
+  // a manual page found: a rising, bright fanfare
+  page: { bpm: 200, duty: 0.5, pattern: { pulse1: 'C5 E5 G5 C6 == == -- --', tri: 'C3 == G3 == C4 == == --' } },
+  // a lamp lit: two warm chimes
+  checkpoint: { bpm: 180, duty: 0.25, pattern: { pulse1: 'G4 == D5 == G5 == == --', tri: 'G2 == == == D3 == == --' } },
+  // a night cleared: the full four-channel flourish
+  clear: { bpm: 170, duty: 0.5, pattern: { pulse1: 'G4 C5 E5 G5 == E5 G5 == C6 == == == -- -- -- --', pulse2: 'E4 G4 C5 E5 == C5 E5 == G5 == == == -- -- -- --', tri: 'C3 == == == G2 == == == C3 == == == -- -- -- --', noise: 'N2 -- -- -- N6 -- -- -- N2 N6 N6 -- -- -- -- --' } },
+  // an upgrade earned: up, and up again
+  upgrade: { bpm: 190, duty: 0.25, pattern: { pulse1: 'A4 C#5 E5 A5 == B4 D#5 F#5 B5 == == == -- --', tri: 'A2 == == == == B2 == == == == == == -- --' } },
+};
+
+/** How long a stinger lasts, in seconds. */
+export function stingerLength(s: Stinger): number {
+  return (patternLength(s.pattern, 1) * 60) / s.bpm / 4;
+}
 
 export class AudioEngine {
   ctx: AudioContext | null = null;
@@ -134,8 +270,7 @@ export class AudioEngine {
   private duckUntil: Record<Channel, number> = { pulse1: 0, pulse2: 0, tri: 0, noise: 0 };
   private noiseBuf: AudioBuffer | null = null;
   private song: Song | null = null;
-  private songPos = 0; // index into order
-  private stepPos = 0; // step within pattern
+  private seq: Sequencer | null = null;
   private nextStepTime = 0;
   private timer = 0;
   musicVolume = 0.6;
@@ -183,8 +318,7 @@ export class AudioEngine {
   playSong(song: Song | null): void {
     if (this.song?.name === song?.name) return;
     this.song = song;
-    this.songPos = 0;
-    this.stepPos = 0;
+    this.seq = song ? new Sequencer(song) : null;
     if (this.ctx) {
       this.stopSequencer();
       if (song) this.startSequencer();
@@ -193,6 +327,14 @@ export class AudioEngine {
 
   get currentSong(): string | null {
     return this.song?.name ?? null;
+  }
+
+  /** How hard the music is pushing (#81): 0 calm, then each layer and tempo step. Takes effect on the next beat. */
+  setIntensity(n: number): void {
+    this.seq?.setIntensity(n);
+  }
+  get intensity(): number {
+    return this.seq?.pending ?? 0;
   }
 
   private startSequencer(): void {
@@ -208,31 +350,13 @@ export class AudioEngine {
 
   private schedule(): void {
     const ctx = this.ctx;
-    const song = this.song;
-    if (!ctx || !song) return;
-    const stepDur = 60 / song.bpm / 4;
+    const seq = this.seq;
+    if (!ctx || !seq) return;
+    const song = seq.song;
     while (this.nextStepTime < ctx.currentTime + 0.15) {
-      const pat = song.patterns[song.order[this.songPos % song.order.length]];
-      const len = patternLength(pat);
-      for (const c of CHANNELS) {
-        const steps = parsePattern(pat[c], len);
-        // find the step covering stepPos and whether it starts here
-        let acc = 0;
-        for (const s of steps) {
-          if (acc === this.stepPos) {
-            if (s.hz !== null) this.voice(c, s.hz, this.nextStepTime, s.len * stepDur * 0.95, song.duty?.[c === 'pulse1' ? 'pulse1' : 'pulse2'] ?? 0.5, this.chanGain![c]);
-            break;
-          }
-          acc += s.len;
-          if (acc > this.stepPos) break;
-        }
-      }
-      this.stepPos++;
-      if (this.stepPos >= len) {
-        this.stepPos = 0;
-        this.songPos = (this.songPos + 1) % song.order.length;
-      }
-      this.nextStepTime += stepDur;
+      const { notes, dur } = seq.next();
+      for (const n of notes) this.voice(n.channel, n.hz, this.nextStepTime, n.len * dur * 0.95, song.duty?.[n.channel === 'pulse1' ? 'pulse1' : 'pulse2'] ?? 0.5, this.chanGain![n.channel]);
+      this.nextStepTime += dur;
     }
   }
 
@@ -291,18 +415,43 @@ export class AudioEngine {
   /** Called for every sound effect requested, even when muted or locked (sound captions, #78). */
   onPlay: ((name: string) => void) | null = null;
 
+  /** Duck a music channel for a while (the channel budget). */
+  private duck(c: Channel, t: number, dur: number): void {
+    const cg = this.chanGain![c].gain;
+    cg.cancelScheduledValues(t);
+    cg.setValueAtTime(0.15, t);
+    cg.setValueAtTime(1, t + dur);
+    this.duckUntil[c] = t + dur;
+  }
+
+  /** Play a stinger (#81): every channel it uses ducks for its length. */
+  private stinger(s: Stinger): void {
+    const ctx = this.ctx!;
+    const t = ctx.currentTime + 0.01;
+    const step = 60 / s.bpm / 4;
+    const len = patternLength(s.pattern, 1);
+    for (const c of CHANNELS) {
+      if (!s.pattern[c]) continue;
+      this.duck(c, t, len * step);
+      let at = 0;
+      for (const st of parsePattern(s.pattern[c], len)) {
+        if (st.hz !== null) this.voice(c, st.hz, t + at * step, st.len * step * 0.95, s.duty ?? 0.5, this.sfxGain!, c === 'noise' ? 0.5 : 0.7);
+        at += st.len;
+      }
+    }
+  }
+
   play(name: keyof typeof SFX | string): void {
     this.onPlay?.(name);
+    if (!this.ctx || !this.sfxGain || this.muted) return;
+    const sting = STINGERS[name];
+    if (sting) return this.stinger(sting);
     const def = SFX[name as keyof typeof SFX];
-    if (!def || !this.ctx || !this.sfxGain || this.muted) return;
+    if (!def) return;
     const t = this.ctx.currentTime;
     const vol = def.volume ?? 0.8;
     // Channel budget: duck the music channel for the SFX duration.
-    const cg = this.chanGain![def.channel].gain;
-    cg.cancelScheduledValues(t);
-    cg.setValueAtTime(0.15, t);
-    cg.setValueAtTime(1, t + def.duration);
-    this.duckUntil[def.channel] = t + def.duration;
+    this.duck(def.channel, t, def.duration);
     if (def.arp) {
       const step = def.duration / def.arp.length;
       def.arp.forEach((semi, i) => {

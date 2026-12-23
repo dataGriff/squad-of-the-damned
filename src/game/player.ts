@@ -96,7 +96,7 @@ export class Player implements IPlayer {
     if (world.players.some((p) => (p as unknown) !== this && p.kidId === id)) return false; // the other player has them (#77)
     if (!this.wear(world, KIDS[id])) return false;
     if (!this.p2) world.squad.swapTo(id);
-    audio.play('swap');
+    audio.play(`swap:${id}`); // each kid has a voice (#81)
     world.freezeFrame(T.swapFreezeTicks, this.reducedFlash ? undefined : 'white');
     world.particles.burst(this.centerX, this.centerY, 'white', 6, 50);
     return true;
@@ -165,7 +165,7 @@ export class Player implements IPlayer {
     this.climbing = false;
     this.charge = 0;
     this.anim.play('hurt', true);
-    audio.play('hurt');
+    audio.play(`hurt:${this.kidId}`);
     world.camera.shake(3, 0.2);
     world.freezeFrame(3, this.reducedFlash ? undefined : 'red');
     if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(60);
