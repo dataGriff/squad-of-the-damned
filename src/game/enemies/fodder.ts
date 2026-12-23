@@ -2,6 +2,7 @@
 import { applyGravity, stepBody } from '../../engine/physics';
 import { BAT, BAT_DEAD, BAT_PAL, FROG, FROG_PAL, FROG_SQUASH, HAND, HAND_PAL, RAT, RAT_DEAD, RAT_PAL } from '../art/monsters';
 import { Enemy } from './base';
+import { spawnSignature } from './signature';
 import type { World } from '../world';
 import type { Renderer } from '../../engine/render';
 import { rand } from '../../engine/random';
@@ -153,6 +154,6 @@ export function spawnEnemy(type: string, x: number, y: number): Enemy | null {
     case 'frog':
       return new BogFrog(x, y);
     default:
-      return null;
+      return spawnSignature(type, x, y);
   }
 }

@@ -16,6 +16,9 @@ Resource management. Pebbles are infinite and useless against him; silver is fin
 ## Boss: The Wolfman
 Phase 1 paces, then crouches (`!`) and lunges across the arena. After every lunge he is dazed for 1.2 s — the vulnerability window. Silver (hold **up** + fire) only lands in that window and only once the page is known; otherwise it sparks off. Pebbles never hurt him. Phase 2 (below half) lunges faster and every other cycle he **howls**, shaking the screen and summoning two bats.
 
+## Signature enemy: crow (#73)
+Sits on roofs and the fence, flaps once (with a caw), then dives in an arc through where you were standing, and flies back to its perch. Casey shoots it mid-dive, or you can jump as it swoops.
+
 ## Pages
-- *The Wolfman* — behind the vent (requires Pip).
-- *Rats* — secret room.
+- *The Wolfman*: behind the garage vent (requires Pip).
+- *Crows* and *Rats*: secret room.

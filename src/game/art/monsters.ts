@@ -11,7 +11,7 @@ import { pal, type SpritePalette } from '../palette';
 const sp = (p: PixelArt, name: string): Sprite => p.toSprite(name);
 
 /** Paint index `rim` on every opaque pixel that borders transparency (rim light / outline inside the shape). */
-function rim(p: PixelArt, from: number, to: number): PixelArt {
+export function rim(p: PixelArt, from: number, to: number): PixelArt {
   const src = p.px.slice();
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
@@ -511,7 +511,7 @@ void mirrorX;
 /* ================================================================== */
 
 /** Crouch a figure: rows above `fromY` move down by `by` (the lowest `by` rows of the body fold away). */
-function squat(src: Sprite, fromY: number, by: number, name: string): Sprite {
+export function squat(src: Sprite, fromY: number, by: number, name: string): Sprite {
   const p = PixelArt.from(src);
   const q = new PixelArt(p.w, p.h);
   for (let y = 0; y < p.h; y++)
@@ -536,7 +536,7 @@ function lean(src: Sprite, upTo: number, dx: number, name: string): Sprite {
   return q.toSprite(name);
 }
 
-function flipV(src: Sprite, name: string): Sprite {
+export function flipV(src: Sprite, name: string): Sprite {
   const p = PixelArt.from(src);
   const q = new PixelArt(p.w, p.h);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) q.set(x, p.h - 1 - y, p.get(x, y));
@@ -544,7 +544,7 @@ function flipV(src: Sprite, name: string): Sprite {
 }
 
 /** Lay a figure on its back at the bottom of the same canvas. */
-function laidDown(src: Sprite, name: string, turns = 3): Sprite {
+export function laidDown(src: Sprite, name: string, turns = 3): Sprite {
   const p = PixelArt.from(src);
   const side = Math.max(p.w, p.h);
   const r = p.centredIn(side).rotate90(turns);

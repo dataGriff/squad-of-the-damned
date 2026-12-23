@@ -83,8 +83,6 @@ export class NightScene implements Scene {
   private bubble: { hint: Hint; t: number } | null = null;
   /** Crumbling floors in motion (#71). */
   private crumbles = new CrumbleFloors();
-  /** Seconds of lightning light left: phantom platforms show while it lasts (#71). */
-  private lit = 0;
   /** Seconds the swap button has been held (#78). */
   private swapHeld = 0;
   /** The swap picker's highlighted kid (index in KID_ORDER), or null when closed. */
@@ -155,7 +153,6 @@ export class NightScene implements Scene {
     this.camera.snapTo(this.player.centerX, this.player.centerY, 1);
     this.timer = this.finaleSeconds();
     this.crumbles.clear();
-    this.lit = 0;
     if (!this.hints) {
       const tiles: { kind: string; x: number; y: number }[] = [];
       for (let ty = 0; ty < this.map.height; ty++) for (let tx = 0; tx < this.map.width; tx++) tiles.push({ kind: this.map.kindAt(tx, ty), x: tx * TILE + 8, y: ty * TILE + 8 });
@@ -409,9 +406,9 @@ export class NightScene implements Scene {
     if (this.theme === 'graveyard' || this.theme === 'drain') {
       const s = this.storm.update(dt);
       if (s.thunder) audio.play('thunder');
-      if (s.strike) this.lit = LIT_TIME;
+      if (s.strike) this.world.lightning = LIT_TIME;
     }
-    if (this.lit > 0) this.lit -= dt;
+    if (this.world.lightning > 0) this.world.lightning -= dt;
     this.crumbles.update(this.map, this.player.body, dt, (tx, ty) => {
       audio.play('break');
       this.world.particles.burst(tx * TILE + 8, ty * TILE + 4, 'grey', 6, 60);
@@ -459,7 +456,7 @@ export class NightScene implements Scene {
         if (!gid) continue;
         const mask = gid <= 8 || gid === 14 ? maskAt(kindAt, tx, ty, this.map.height) : 0;
         // phantom platforms only show in a lightning flash; a faint dotted edge otherwise (#71)
-        if (gid === PHANTOM_GID && this.lit <= 0) {
+        if (gid === PHANTOM_GID && this.world.lightning <= 0) {
           for (let x = 1; x < TILE; x += 3) r.rect(tx * TILE + x - cam.x, ty * TILE - cam.y, 1, 1, 'indigo');
           continue;
         }

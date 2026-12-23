@@ -17,6 +17,9 @@ Learning that the squad is one body with four shapes: the vent cannot be passed 
 ## Boss: The Count
 Phase 1 floats and swoops across the arena after a cape telegraph (`!`). Garlic bombs do nothing until the page is found; after that a bomb stuns him for 2.5 s and *anything* hurts while he is dazed ("stun him then hit hard"). Phase 2 (below half) he scatters into four bats for a few seconds — kill them or wait him out — then reforms and swoops faster.
 
+## Signature enemy: suit of armour (#73)
+Stands among the suits of armour that are only props, until you pass it. Then it wakes, with eyes in the visor and a rattle, and marches. Shots spark off the steel, and the gallery and library floor are narrow, so swap to Bruno: one punch knocks it flat.
+
 ## Pages
-- *The Count* — behind the vent (main path, requires Pip).
-- *Bats* — secret room.
+- *The Count*: behind the fireplace grate (main path, requires Pip).
+- *Suit of Armour* and *Bats*: secret room.

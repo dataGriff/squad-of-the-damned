@@ -74,6 +74,8 @@ export class World {
   flash = 0;
   flashColour: Colour = 'white';
   waterLevel: number | null = null;
+  /** Seconds of lightning light left: phantom platforms (#71) and ghosts (#73) show while it lasts. */
+  lightning = 0;
   nightId: string;
   player!: Player;
   bossActive: string | null = null;

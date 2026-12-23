@@ -116,6 +116,7 @@ export const SFX: Record<string, SfxDef> = {
   die: { channel: 'pulse1', freq: [660, 55], duration: 1.0, slide: 'exp', duty: 0.5 },
   portal: { channel: 'tri', freq: [60, 600], duration: 1.5, slide: 'exp', volume: 0.8 },
   thunder: { channel: 'noise', freq: [3, 1], duration: 1.6, volume: 0.9 },
+  caw: { channel: 'pulse1', freq: [760, 420], duration: 0.16, slide: 'exp', duty: 0.25, volume: 0.5 },
 };
 
 export class AudioEngine {

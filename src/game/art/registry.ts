@@ -14,6 +14,7 @@ import { cycled, rotated, type SpritePalette } from '../palette';
 import { KIDS, KID_ORDER } from '../squad';
 import { KID_PORTRAITS, KID_SHEETS, PORTRAIT_DIM_PAL } from './kids';
 import * as M from './monsters';
+import * as SG from './signature';
 import * as I from './items';
 import * as C from './icons';
 import * as SC from './scenery';
@@ -94,6 +95,12 @@ function monsterArt(): ArtEntry[] {
   }));
   const fodder: [string, Sprite[], SpritePalette][] = [
     ['bat', [...M.BAT.frames, M.BAT_DEAD], M.BAT_PAL],
+    // signature enemies (#73)
+    ['armour', [...SG.ARMOUR.still.frames, ...SG.ARMOUR.wake.frames, ...SG.ARMOUR.march.frames, SG.ARMOUR_DOWN], SG.ARMOUR_PAL],
+    ['ghost', [...SG.GHOST.drift.frames, ...SG.GHOST.moan.frames, SG.GHOST_EYES], SG.GHOST_PAL],
+    ['crow', [...SG.CROW.perch.frames, ...SG.CROW.flap.frames, ...SG.CROW.dive.frames, SG.CROW_DEAD], SG.CROW_PAL],
+    ['mumrat', [...SG.MUMRAT.run.frames, ...SG.MUMRAT.stir.frames], SG.MUMRAT_PAL],
+    ['eel', [SG.EEL_EYES, ...SG.EEL_RISE, SG.EEL_STRIKE, SG.EEL_DEAD], SG.EEL_PAL],
     ['rat', [...M.RAT.frames, M.RAT_DEAD], M.RAT_PAL],
     ['hand', M.HAND.frames, M.HAND_PAL],
     ['frog', [...M.FROG.frames, M.FROG_SQUASH], M.FROG_PAL],

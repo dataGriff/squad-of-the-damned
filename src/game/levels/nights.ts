@@ -32,7 +32,7 @@ export const NIGHT_PARTS: Record<string, Part[]> = {};
  * corridor. Set-piece zones are offset to where their piece lands, and each
  * `n` becomes the night's field-notes page.
  */
-function night(id: string, theme: string, parts: Part[], arena: S.Seg, boss: string, fieldPage: string | null, props: Record<string, string | number | boolean> = {}): LevelSource {
+function night(id: string, theme: string, parts: Part[], arena: S.Seg, boss: string, fieldPages: string[], props: Record<string, string | number | boolean> = {}): LevelSource {
   NIGHT_PARTS[id] = parts;
   const body = [...parts.map(rowsOf), arena, S.ARENA_EXIT];
   const rows = S.cat(...body);
@@ -43,13 +43,16 @@ function night(id: string, theme: string, parts: Part[], arena: S.Seg, boss: str
     tx += rowsOf(p)[0].length;
   }
   objects.unshift({ type: 'arena', tx, ty: 14, w: ARENA_W * 16, h: 240, props: { boss } });
+  const pages = [...fieldPages];
   rows.forEach((r, y) => {
     for (let x = r.indexOf('n'); x >= 0; x = r.indexOf('n', x + 1)) {
-      if (!fieldPage) throw new Error(`${id}: an n with no field-notes page`);
-      objects.push({ type: 'page', tx: x, ty: y, props: { page: fieldPage } });
+      const page = pages.shift();
+      if (!page) throw new Error(`${id}: more n than field-notes pages`);
+      objects.push({ type: 'page', tx: x, ty: y, props: { page } });
     }
     rows[y] = r.replace(/n/g, '.');
   });
+  if (pages.length) throw new Error(`${id}: field-notes pages with nowhere to go: ${pages}`);
   return { id, theme, rows, objects, props };
 }
 
@@ -63,7 +66,7 @@ export const NIGHTS: NightDef[] = [
     page: 'vampire',
     song: 'night1',
     requiredKids: ['garlic', 'little'],
-    source: night('night1', 'mansion', [S.START, P.MN_STAIRS, P.MN_FIREPLACE, S.FLAT_BATS, P.MN_BALLROOM, P.MN_LIBRARY, P.SECRET_NOTES], S.ARENA_VAMPIRE, 'vampire', 'bat'),
+    source: night('night1', 'mansion', [S.START, P.MN_STAIRS, P.MN_FIREPLACE, S.FLAT_BATS, P.MN_BALLROOM, P.MN_LIBRARY, P.SECRET_NOTES], S.ARENA_VAMPIRE, 'vampire', ['armour', 'bat']),
   },
   {
     id: 'night2',
@@ -74,7 +77,7 @@ export const NIGHTS: NightDef[] = [
     page: 'giant',
     song: 'night2',
     requiredKids: ['sling', 'big'],
-    source: night('night2', 'graveyard', [S.START, P.GY_GRAVES, P.GY_CRYPT, S.FLAT_BATS, P.GY_FOG, P.GY_LIGHTNING, P.SECRET_NOTES], S.ARENA_GIANT, 'giant', 'hand'),
+    source: night('night2', 'graveyard', [S.START, P.GY_GRAVES, P.GY_CRYPT, S.FLAT_BATS, P.GY_FOG, P.GY_LIGHTNING, P.SECRET_NOTES], S.ARENA_GIANT, 'giant', ['ghost', 'hand']),
   },
   {
     id: 'night3',
@@ -85,7 +88,7 @@ export const NIGHTS: NightDef[] = [
     page: 'wolfman',
     song: 'night3',
     requiredKids: ['sling', 'little', 'big'],
-    source: night('night3', 'suburb', [S.START, P.SB_ROOFTOPS, S.FLAT_RATS, P.SB_SPRINKLERS, P.SB_GARAGE, P.SECRET_NOTES], S.ARENA_WOLF, 'wolfman', 'rat'),
+    source: night('night3', 'suburb', [S.START, P.SB_ROOFTOPS, S.FLAT_RATS, P.SB_SPRINKLERS, P.SB_GARAGE, P.SECRET_NOTES], S.ARENA_WOLF, 'wolfman', ['crow', 'rat']),
   },
   {
     id: 'night4',
@@ -96,7 +99,7 @@ export const NIGHTS: NightDef[] = [
     page: 'mummy',
     song: 'night4',
     requiredKids: ['sling', 'big', 'little'],
-    source: night('night4', 'sewer', [S.START, P.SW_BOARDWALK, S.FLAT_FROGS, P.SW_FLOOD, P.SW_PIPES, P.SECRET_NOTES], S.ARENA_MUMMY, 'mummy', 'frog'),
+    source: night('night4', 'sewer', [S.START, P.SW_BOARDWALK, S.FLAT_FROGS, P.SW_FLOOD, P.SW_PIPES, P.SECRET_NOTES], S.ARENA_MUMMY, 'mummy', ['mumrat', 'frog']),
   },
   {
     id: 'night5',
@@ -107,7 +110,7 @@ export const NIGHTS: NightDef[] = [
     page: 'gill',
     song: 'night5',
     requiredKids: ['big', 'little'],
-    source: night('night5', 'drain', [S.START, P.DR_CURRENT, S.FLAT_BATS, P.DR_SURGE, P.DR_OUTFLOW, S.SECRET_ROOM], S.ARENA_GILL, 'gill', null, { water: true }),
+    source: night('night5', 'drain', [S.START, P.DR_CURRENT, S.FLAT_BATS, P.DR_SURGE, P.DR_OUTFLOW, P.SECRET_NOTE], S.ARENA_GILL, 'gill', ['eel'], { water: true }),
   },
 ];
 

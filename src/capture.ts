@@ -16,7 +16,9 @@ import { NightScene } from './game/scenes/night';
 import { StoryScene } from './game/scenes/story';
 import { CHAPTERS } from './game/story';
 import { NIGHTS } from './game/levels/nights';
+import { MANUAL_PAGES } from './game/manual';
 import { Chandelier, Flood, Fog, Sprinkler, Surge } from './game/setpieces';
+import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
 import { displayGlyph } from './engine/display-font';
@@ -112,6 +114,14 @@ function shotTable(c: Capturer): Record<string, () => void> {
       g.replace(new HubScene(g));
       c.step(10);
       g.push(new ManualScene(g));
+      c.step(20);
+    },
+    // a field-notes page for a signature enemy (#73): the longest weakness text
+    'manual-field': () => {
+      g.save.data.pages = ['mumrat'];
+      g.replace(new HubScene(g));
+      c.step(10);
+      g.push(new ManualScene(g, MANUAL_PAGES.findIndex((p) => p.id === 'mumrat')));
       c.step(20);
     },
     story: () => {
@@ -229,6 +239,64 @@ function shotTable(c: Capturer): Record<string, () => void> {
       d.world.camera.snapTo(s.x + 150, 120, 1);
       s.t = Surge.CALM + Surge.WARN + Surge.FLOOD / 2 - 10 / 60;
       c.step(10);
+    },
+    // signature enemies (#73), each caught mid-move in its own night
+    'enemy-armour': () => {
+      night(0, 0);
+      const d = (g.scene as NightScene).debug;
+      const a = d.world.entities.find((e): e is Armour => e instanceof Armour)!;
+      d.player.respawn(a.x - 70, a.y);
+      d.world.camera.snapTo(a.x - 20, 120, 1);
+      d.player.invuln = 1e9;
+      a.wake(d.world);
+      c.step(50);
+      d.player.invuln = 0;
+    },
+    'enemy-ghost': () => {
+      night(1, 0);
+      const d = (g.scene as NightScene).debug;
+      const gh = d.world.entities.find((e): e is Ghost => e instanceof Ghost)!;
+      d.player.respawn(gh.x - 50, 200);
+      d.world.camera.snapTo(gh.x - 20, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(20);
+      gh.revealed = 2;
+      c.step(2);
+      d.player.invuln = 0;
+    },
+    'enemy-crow': () => {
+      night(2, 0);
+      const d = (g.scene as NightScene).debug;
+      const cr = d.world.entities.find((e): e is Crow => e instanceof Crow)!;
+      d.player.respawn(cr.x + 70, cr.y + 40);
+      d.world.camera.snapTo(cr.x + 40, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(24 + 30);
+      d.world.camera.snapTo(cr.x + 40, 120, 1);
+      c.step(1);
+      d.player.invuln = 0;
+    },
+    'enemy-mumrat': () => {
+      night(3, 0);
+      const d = (g.scene as NightScene).debug;
+      const m = d.world.entities.find((e): e is MumRat => e instanceof MumRat)!;
+      d.player.respawn(m.x - 60, m.y - 8);
+      d.world.camera.snapTo(m.x, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(10);
+      m.hit(d.world, 'pebble', 1, m.x - 10);
+      c.step(20);
+      d.player.invuln = 0;
+    },
+    'enemy-eel': () => {
+      night(4, 0);
+      const d = (g.scene as NightScene).debug;
+      const eel = d.world.entities.find((e): e is Eel => e instanceof Eel)!;
+      d.player.respawn(eel.x - 36, 150);
+      d.world.camera.snapTo(eel.x + 30, 120, 1);
+      d.player.invuln = 1e9;
+      c.step(60);
+      d.player.invuln = 0;
     },
     'game-over': () => {
       night(0, 0.1);

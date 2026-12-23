@@ -13,7 +13,8 @@ import { NIGHTS } from '../levels/nights';
 import { tileSprite } from '../art/tiles';
 import { AIR_U } from '../art/autotiles';
 import { drawBackdrop, Storm } from '../backdrop';
-import { BAT, BAT_PAL, CREATURE_ART } from '../art/monsters';
+import { BAT, BAT_PAL } from '../art/monsters';
+import { creatureArt } from '../art/creatures';
 import { cycled } from '../palette';
 import { DRIP, DRIP_PAL, OAK_CANOPY, OAK_CANOPY_PAL, OAK_TRUNK, OAK_TRUNK_PAL, ROPE_LADDER, ROPE_PAL, TREEHOUSE, TREEHOUSE_FLICKER, TREEHOUSE_PAL } from '../art/scenery';
 import { SILHOUETTE_PAL } from '../art/common';
@@ -426,8 +427,7 @@ export class RemapScene implements Scene {
 /** In-game manual (#35): found pages fill in, unfound stay silhouettes. */
 export class ManualScene implements Scene {
   overlay = true;
-  private index = 0;
-  constructor(private game: Game) {}
+  constructor(private game: Game, private index = 0) {}
   update(): void {
     const input = this.game.input;
     const n = MANUAL_PAGES.length;
@@ -452,7 +452,7 @@ export class ManualScene implements Scene {
     r.dither(SCREEN_W / 2 + 1, 24, 6, 192, 'paperShade', 1);
     r.rect(SCREEN_W / 2, 24, 1, 192, 'inkSoft');
     // framed hint art, pixel-doubled when it fits
-    const art = CREATURE_ART[page.art];
+    const art = creatureArt(page.art);
     const scale = Math.max(1, Math.min(3, Math.floor(Math.min(84 / art.sprite.w, 80 / art.sprite.h))));
     r.rect(18, 30, 98, 88, 'inkSoft');
     r.rect(20, 32, 94, 84, found ? 'panel' : 'edge');

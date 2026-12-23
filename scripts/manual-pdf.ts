@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { MANUAL_PAGES } from '../src/game/manual';
 import { KIDS, KID_ORDER } from '../src/game/squad';
-import { CREATURE_ART } from '../src/game/art/monsters';
+import { creatureArt } from '../src/game/art/creatures';
 
 const W = 420, H = 595; // A5 portrait in points
 
@@ -74,7 +74,7 @@ for (const m of MANUAL_PAGES) {
   rect(p, 20, 20, W - 40, H - 40, '0.97 0.85 0.78');
   text(p, 40, 60, m.creature, 18, 'F2');
   text(p, 40, 80, m.night ? `NIGHT ${m.night}` : 'FIELD NOTES', 10, 'F2');
-  const art = CREATURE_ART[m.art];
+  const art = creatureArt(m.art);
   sprite(p, 40, 100, art, 4);
   m.lore.forEach((l, i) => text(p, 200, 110 + i * 16, l, 11, 'F2'));
   text(p, 200, 180, 'WEAKNESS:', 11, 'F2');

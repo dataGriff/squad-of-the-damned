@@ -76,7 +76,7 @@ export const MN_STAIRS = piece(32, (g) => {
   g.row(4, 26, 12, '^');
   [[5, 11], [8, 10], [11, 9], [14, 8], [17, 7]].forEach(([x, y]) => g.row(x, x + 1, y, '='));
   g.row(19, 27, 7, '#'); // the gallery
-  g.put(21, 6, 'r').put(25, 6, 'L').put(10, 4, 'b');
+  g.put(22, 6, 'a').put(26, 6, 'L').put(10, 4, 'b');
 });
 
 /** A ballroom: rats on the floor below two chandeliers. Shoot one from the balcony and it lands on them. */
@@ -91,7 +91,7 @@ export const MN_BALLROOM = piece(32, (g) => {
 /** A library: a ladder to the gallery and across the reading room roof; Bruno can break the bookcase into the room. */
 export const MN_LIBRARY = piece(32, (g) => {
   for (const x of [1, 5, 13]) g.put(x, 11, ',').put(x, 12, ',');
-  g.put(3, 12, 'L');
+  g.put(3, 12, 'L').put(15, 12, 'a');
   g.col(8, 8, 12, 'H');
   g.row(9, 15, 8, '-').put(12, 7, 'S').put(13, 4, 'b');
   // the reading room: roof, bookcase door, back wall, and what's inside
@@ -118,14 +118,14 @@ export const GY_GRAVES = piece(32, (g) => {
   g.box(0, 31, 11, 12, '#');
   for (const x of [5, 12, 20, 27]) g.box(x, x + 1, 11, 12, '.');
   g.put(5, 12, 'z').put(13, 12, 'S').put(20, 12, 'z').put(28, 12, 'z');
-  g.put(16, 10, 'L').put(9, 6, 'b');
+  g.put(16, 10, 'L').put(9, 6, 'b').put(24, 7, 'o');
 });
 
 /** A fog bank over a field of hands: you only see them close up. */
 export const GY_FOG = piece(32, (g) => {
   for (const x of [6, 10, 14, 18, 22, 26]) g.put(x, 12, 'z');
   g.row(4, 5, 11, '-').row(7, 10, 9, '-').row(13, 16, 9, '-').row(19, 22, 9, '-').row(25, 27, 11, '-');
-  g.put(15, 8, 'h');
+  g.put(15, 8, 'h').put(18, 5, 'o');
   g.zone('fog', 3, 9, 28, 12); // ground fog, over the hands
 });
 
@@ -134,7 +134,7 @@ export const GY_LIGHTNING = piece(32, (g) => {
   g.put(1, 12, 'L');
   g.row(3, 28, 12, '^');
   for (let x = 4; x <= 25; x += 3) g.row(x, x + 1, 11, '%');
-  g.put(16, 8, 'S');
+  g.put(16, 8, 'S').put(11, 7, 'o');
 });
 
 /** The night's gate: a crypt with a cracked door. Bruno breaks in; the Giant's page is inside. */
@@ -159,13 +159,13 @@ export const SB_ROOFTOPS = piece(32, (g) => {
   g.col(15, 6, 7, '|'); // chimney
   g.col(20, 10, 12, 'H');
   g.box(21, 27, 10, 12, '#');
-  g.put(6, 8, 'S').put(17, 7, 'S').put(10, 12, 'r').put(19, 12, 'r').put(14, 4, 'b').put(30, 12, 'L');
+  g.put(6, 8, 'S').put(17, 7, 'S').put(8, 8, 'c').put(13, 7, 'c').put(26, 9, 'c').put(10, 12, 'r').put(19, 12, 'r').put(14, 4, 'b').put(30, 12, 'L');
 });
 
 /** A lawn of sprinklers: they spray in turn and knock you back, so pick your moment. */
 export const SB_SPRINKLERS = piece(32, (g) => {
   [7, 13, 19, 25].forEach((x, i) => g.zone('sprinkler', x, 12, x, 12, { phase: i * 0.8 }));
-  g.put(16, 12, 'h').put(10, 9, 'S').row(9, 11, 10, '-');
+  g.put(16, 12, 'h').put(10, 9, 'c').put(4, 12, 'S').row(9, 11, 10, '-');
   g.put(2, 12, ',').put(29, 12, ';');
 });
 
@@ -199,7 +199,7 @@ export const SW_FLOOD = piece(32, (g) => {
   g.row(5, 9, 8, '-');
   g.row(11, 14, 6, '-');
   g.row(15, 23, 4, '#');
-  g.put(19, 3, 'S');
+  g.put(19, 3, 'S').put(22, 3, 'm');
   g.zone('flood', 2, 3, 23, 12, { speed: 12 });
 });
 
@@ -208,7 +208,7 @@ export const SW_PIPES = piece(32, (g) => {
   g.col(8, 0, 8, '#');
   g.box(8, 8, 9, 12, 'X');
   g.row(12, 17, 11, '#');
-  g.put(14, 12, 'r');
+  g.put(14, 12, 'm');
   g.col(21, 0, 11, '#');
   g.put(21, 12, 'v');
   g.put(25, 12, 'M').put(28, 12, 'L');
@@ -223,7 +223,7 @@ export const SW_PIPES = piece(32, (g) => {
 export const DR_CURRENT = piece(32, (g) => {
   g.row(2, 29, 12, '~');
   g.box(9, 10, 11, 12, '#').box(19, 20, 11, 12, '#');
-  g.put(10, 10, 'f').put(24, 12, 'f').put(15, 8, 'S');
+  g.put(10, 10, 'f').put(24, 12, 'f').put(15, 8, 'S').put(5, 12, 'e').put(15, 12, 'e');
   g.zone('current', 2, 12, 29, 12, { force: -50 });
 });
 
@@ -252,5 +252,6 @@ export const DR_OUTFLOW = piece(32, (g) => {
 
 const E = '................';
 const G = '################';
-/** The secret room from segments.ts, with a field-notes page in it. */
-export const SECRET_NOTES: Seg = seg([E, E, '..############..', '..#..........#..', '..#.S..n...S.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '...---..........', E, E, G, G]);
+/** The secret room from segments.ts, with field-notes pages in it: the night's signature enemy (#73) first. */
+export const SECRET_NOTES: Seg = seg([E, E, '..############..', '..#..........#..', '..#.Sn....nS.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '...---..........', E, E, G, G]);
+export const SECRET_NOTE: Seg = seg([E, E, '..############..', '..#..........#..', '..#.S..n...S.#..', '..#..........#..', '..###v####v###..', E, '.........---....', E, '...---..........', E, E, G, G]);

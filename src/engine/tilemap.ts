@@ -280,7 +280,16 @@ export const CHAR_TO_OBJECT: Record<string, { type: string; w: number; h: number
   g: { type: 'giant_ally', w: 32, h: 48 },
   J: { type: 'chandelier', w: 16, h: 16 },
   Y: { type: 'sprinkler', w: 16, h: 16 },
+  // signature enemies (#73)
+  a: { type: 'armour', w: 16, h: 32 },
+  o: { type: 'ghost', w: 16, h: 16 },
+  c: { type: 'crow', w: 16, h: 16 },
+  m: { type: 'mumrat', w: 16, h: 16 },
+  e: { type: 'eel', w: 16, h: 16 },
 };
+
+/** Tiles under object characters: an eel ('e') lives in water. */
+export const OBJECT_UNDERLAY: Record<string, string> = { e: '~' };
 
 export interface LevelSource {
   id: string;
@@ -312,6 +321,7 @@ export function levelToTiled(src: LevelSource): TiledMap {
           width: o.w,
           height: o.h,
         });
+        if (ch in OBJECT_UNDERLAY) data[y * width + x] = CHAR_TO_GID[OBJECT_UNDERLAY[ch]];
         continue;
       }
       let gid = CHAR_TO_GID[ch];

@@ -20,6 +20,9 @@ Slow. Walks at you, winds up (0.8 s telegraph) and throws a boulder on an arc; p
 ### The redemption twist (#24)
 He does not die. At zero HP he sits down and the text "...he just wanted a friend." plays. `giantAlly` is saved and he appears next to the portal in the finale, holding it shut while the kids work the seals.
 
+## Signature enemy: ghost (#73)
+Drifts through walls, and shows only in a lightning flash, or as two eyes when it's close. One drifts over the lightning bridge, so a flash shows both the planks and the ghost. Shots pass through a hidden ghost. Mo's garlic shows it up for three seconds and stuns it, and then anything works.
+
 ## Pages
-- *The Stitched Giant* — on the crate ledge (requires Bruno).
-- *Zombie Hands* — floating over the last hands field.
+- *The Stitched Giant*: in the crypt (requires Bruno).
+- *Ghosts* and *Zombie Hands*: secret room.

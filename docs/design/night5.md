@@ -18,5 +18,9 @@ Lurks at the surface, lunges out of the water at you, or spits three homing bubb
 
 Clearing Night 5 unlocks *Midnight: The Portal* in the treehouse.
 
+## Signature enemy: eel (#73)
+Two eyes on the water. Come near the edge and it lunges out, which hurts. Then it sulks under the water for a second and a half, so you can bait it and cross. Pip's double jump clears it outright. Two eels sit in the current channel.
+
 ## Pages
-- *The Gill Creature* — behind the vent (requires Pip).
+- *The Gill Creature*: behind the outflow vent (requires Pip).
+- *Drain Eels*: secret room.
