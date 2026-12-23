@@ -71,6 +71,8 @@ export interface HudState {
   prompts: PromptContext;
   /** Player two's kid in co-op (#77): their portrait is lit too, in their own colour. */
   p2?: KidId | null;
+  /** A running clock for the timed post-game modes (#82), in seconds. */
+  elapsed?: number | null;
 }
 
 /** Tiny numerals for the player badges on the portraits (#77). */
@@ -132,6 +134,9 @@ export function drawHud(r: Renderer, h: HudState): void {
     const pulse = late === 0 ? false : Math.floor((clock.now() * 1000) / (late === 1 ? 500 : 200)) % 2 === 0;
     const w = write(r, 'display', text, RIGHT, row - 1, { align: 'right', colour: late === 0 ? 'moon' : pulse ? 'danger' : late === 2 ? 'text' : 'moon' });
     r.sprite(CLOCK, CLOCK_PAL, RIGHT - w - 10, row);
+  } else if (h.elapsed !== null && h.elapsed !== undefined) {
+    const w = write(r, 'display', runClock(h.elapsed), RIGHT, row - 1, { align: 'right', colour: 'moon' });
+    r.sprite(CLOCK, CLOCK_PAL, RIGHT - w - 10, row);
   } else prompt(r, h.prompts, 'action', ABILITY_HINT[squad.active], RIGHT, row, { align: 'right' });
   if (h.pagePopup && h.popupT > 0) {
     const inner = panel(r, { x: 20, y: 192, w: SCREEN_W - 40, h: 32 }, 'paper');
@@ -141,3 +146,11 @@ export function drawHud(r: Renderer, h: HudState): void {
 }
 
 const ABILITY_HINT: Record<string, string> = { sling: 'SHOOT', garlic: 'BOMB', big: 'PUNCH', little: 'JUMP' };
+
+/** A running time as m:ss.t (#82). */
+export function runClock(t: number): string {
+  const tenths = Math.floor(t * 10);
+  const m = Math.floor(tenths / 600);
+  const s = Math.floor((tenths % 600) / 10);
+  return `${m}:${String(s).padStart(2, '0')}.${tenths % 10}`;
+}

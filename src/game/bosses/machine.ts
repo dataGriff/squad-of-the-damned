@@ -77,6 +77,12 @@ export class BossMachine<C> {
   }
 
   /** Apply damage; may advance the phase. Returns true if the phase changed. */
+  /** Midnight mode (#82): knock off just enough health to start the last phase. */
+  skipToLastPhase(): void {
+    const last = this.phases.length - 1;
+    while (this.phaseIndex < last && this.hp > 1) this.damage(1);
+  }
+
   damage(n: number): boolean {
     this.hp = Math.max(0, this.hp - n);
     const want = this.phaseFor(this.hpFraction);

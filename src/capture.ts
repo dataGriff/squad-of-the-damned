@@ -25,6 +25,7 @@ import { BatCurtain } from './game/gates';
 import { Card } from './game/cards';
 import { StunCloud } from './game/projectiles';
 import { ResultsScene } from './game/scenes/results';
+import { PostGameScene, SoundTestScene, GalleryScene } from './game/scenes/postgame';
 import { KIDS, type KidId } from './game/squad';
 import { SAFE, contains } from './game/design/layout';
 import { hasGlyph } from './engine/font';
@@ -61,6 +62,8 @@ function shotTable(c: Capturer): Record<string, () => void> {
     for (let ty = d.map.height - 1; ty >= 2; ty--) if (d.map.kindAt(tx, ty - 1) === 'empty' && d.map.kindAt(tx, ty - 2) === 'empty' && (d.map.isSolidKind(d.map.kindAt(tx, ty)) || d.map.kindAt(tx, ty) === 'oneway')) return ty * 16;
     return d.map.pixelHeight - 32;
   };
+  /** A finished save (#82): every night, every kid, every boss page. */
+  const done = () => Object.assign(g.save.data, { gameComplete: true, nightsCleared: NIGHTS.map((n) => n.number), kidsUnlocked: ['sling', 'garlic', 'big', 'little'], pages: NIGHTS.map((n) => n.page) });
   const night = (i: number, at: number, pages: string[] = []) => {
     g.save.data.pages = pages;
     g.replace(new NightScene(g, NIGHTS[i]));
@@ -157,6 +160,50 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.step(30);
       c.press('menu');
       c.step(30);
+    },
+    // after midnight (#82): the post-game modes with records, the extras open, the sound test and the gallery
+    'after-midnight': () => {
+      done();
+      g.save.data.records = { bossRush: 754.3, timeAttack: { night1: 241.6, night2: 310.2 }, midnight: { night1: 402.9 } };
+      g.replace(new PostGameScene(g, { mode: 'timeAttack', night: 'night2', won: true, record: true, time: 310.2 }));
+      c.step(20);
+    },
+    extras: () => {
+      done();
+      g.save.data.pages = MANUAL_PAGES.map((p) => p.id);
+      g.replace(new PostGameScene(g));
+      c.step(10);
+      for (let i = 0; i < 3; i++) {
+        c.press('down');
+        c.step(2);
+      }
+      c.press('jump');
+      c.step(10);
+    },
+    'sound-test': () => {
+      done();
+      g.replace(new PostGameScene(g));
+      c.step(10);
+      const st = new SoundTestScene(g);
+      st.song = st.songs.indexOf('boss');
+      st.layer = 2;
+      st.row = 1;
+      g.push(st);
+      c.step(40);
+    },
+    gallery: () => {
+      done();
+      g.replace(new PostGameScene(g));
+      c.step(10);
+      const gal = new GalleryScene(g);
+      gal.index = gal.entries.findIndex((e) => e.id === 'boss:invisible');
+      g.push(gal);
+      c.step(40);
+    },
+    'hub-after': () => {
+      done();
+      g.replace(new HubScene(g));
+      c.step(60);
     },
     confirm: () => {
       g.replace(new TitleScene(g));

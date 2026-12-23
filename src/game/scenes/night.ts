@@ -5,13 +5,14 @@
 import { musicIntensity } from '../adaptive';
 import { Camera, type Look } from '../../engine/camera';
 import { Particles } from '../../engine/particles';
-import { TileMap, type MapObject } from '../../engine/tilemap';
+import { TileMap, levelToTiled, type MapObject } from '../../engine/tilemap';
 import type { Renderer } from '../../engine/render';
 import { SCREEN_H, SCREEN_W, TILE } from '../../engine/constants';
 import { audio } from '../../engine/audio';
 import { Game, type Scene } from './scene';
 import { LEVEL_JSON } from '../levels';
-import type { NightDef } from '../levels/nights';
+import { NIGHTS, rushStage, type NightDef } from '../levels/nights';
+import { MIDNIGHT, type PostMode, type RunEnd } from '../postgame';
 import { World, type Entity } from '../world';
 import { Player } from '../player';
 import { KIDS, KID_ORDER, Squad, type KidId } from '../squad';
@@ -34,7 +35,7 @@ import { StoryScene } from './story';
 import { Card, CARDS, nightCards } from '../cards';
 import { ResultsScene } from './results';
 import { Tether, coopFocus } from '../coop';
-import { assistActive } from '../../engine/save';
+import { assistActive, bestTime } from '../../engine/save';
 import { parTime, type RunResult } from '../results';
 import { CHAPTERS, afterChapter } from '../story';
 import { write, wrapTo } from '../design/type';
@@ -50,6 +51,12 @@ import { captions } from '../captions';
 
 export interface NightOpts {
   demo?: boolean;
+  /** A post-game mode (#82). */
+  mode?: PostMode;
+  /** The boss rush so far: which stage, the shared hearts and the time. */
+  rush?: { stage: number; hp: number; time: number };
+  /** Where a post-game run goes when it ends, and how it went. */
+  onDone?: (end: RunEnd) => void;
 }
 
 interface ArenaDef {
@@ -128,11 +135,17 @@ export class NightScene implements Scene {
 
   constructor(private game: Game, private night: NightDef | null, private opts: NightOpts = {}) {
     this.id = night ? night.id : 'finale';
+    // the rush is one go with no continues; midnight mode keeps three lives but no lamps (#82)
+    if (opts.mode === 'rush') this.lives = 0;
     this.load();
   }
 
+  get mode(): PostMode | undefined {
+    return this.opts.mode;
+  }
+
   private load(): void {
-    const json = LEVEL_JSON[this.id];
+    const json = this.opts.mode === 'rush' && this.night ? levelToTiled(rushStage(this.night)) : LEVEL_JSON[this.id];
     this.map = new TileMap(json);
     this.theme = this.map.theme as Theme;
     this.props = placeProps(this.map, this.theme);
@@ -140,12 +153,15 @@ export class NightScene implements Scene {
     const kids = save.kidsUnlocked as KidId[];
     this.squad = new Squad(kids, Math.max(save.silver, 3), this.squad?.active);
     if (save.options.assist.extraHearts) this.squad.maxHp = this.squad.hp = this.squad.maxHp + 2;
+    if (this.opts.mode === 'midnight') this.squad.maxHp = this.squad.hp = Math.max(1, kids.length * MIDNIGHT.heartsPerKid);
+    if (this.opts.rush) this.squad.hp = Math.min(this.squad.maxHp, this.opts.rush.hp);
     this.particles = new Particles();
     this.particles.reduced = save.options.reducedFlash;
     this.camera = new Camera();
     this.camera.reducedMotion = save.options.reducedFlash;
     this.camera.bounds = { x: 0, y: 0, w: this.map.pixelWidth, h: Math.max(SCREEN_H, this.map.pixelHeight) };
     this.world = new World(this.map, this.camera, this.particles, this.squad, this.game.save, this.game.input, this.events(), this.id);
+    if (this.opts.mode === 'midnight') this.world.enemyPace = MIDNIGHT.enemyPace;
     const start = this.map.objectsOfType('player')[0];
     const lamps = this.map.objectsOfType('lamp');
     let sx = start ? start.x : 32;
@@ -211,6 +227,7 @@ export class NightScene implements Scene {
       return;
     }
     if (o.type === 'boss') return;
+    if (o.type === 'lamp' && this.opts.mode === 'midnight' && !MIDNIGHT.lamps) return; // no checkpoints at midnight (#82)
     const enemy = spawnEnemy(o.type, o.x, o.y);
     if (enemy) {
       this.world.add(enemy);
@@ -258,6 +275,13 @@ export class NightScene implements Scene {
         }
         this.boss = null;
         this.camera.lockZones = [];
+        if (this.opts.mode === 'rush') {
+          // straight on to the next boss (#82): no exit door to walk to
+          this.state = 'cleared';
+          this.stateT = 0;
+          audio.play('clear');
+          return;
+        }
         audio.playSong(SONGS[this.night?.song ?? 'finale']);
       },
       onPage: (id: string) => {
@@ -355,6 +379,10 @@ export class NightScene implements Scene {
             this.game.pop(); // attract mode never shows the game-over menu
             return;
           }
+          if (this.opts.mode === 'rush' || (this.opts.mode && this.lives === 0 && !this.game.save.data.options.assist.infiniteLives)) {
+            this.endRun(false);
+            return;
+          }
           if (this.lives > 0 || this.game.save.data.options.assist.infiniteLives) {
             if (!this.game.save.data.options.assist.infiniteLives) this.lives--;
             this.load();
@@ -373,6 +401,10 @@ export class NightScene implements Scene {
       case 'cleared':
         this.world.update(dt);
         this.camera.update(this.player.centerX, this.player.centerY, this.player.facing, dt);
+        if (this.opts.mode && this.stateT > (this.opts.mode === 'rush' ? 2 : 3.5)) {
+          this.endRun(true);
+          return;
+        }
         if (this.stateT > 3.5) {
           // the after-night chapter (or the ending) plays once (#57)
           const ch = afterChapter(this.night ? this.night.number : null);
@@ -426,6 +458,8 @@ export class NightScene implements Scene {
           (this.boss as unknown as { arenaTop: number }).arenaTop = a.y;
           this.world.add(this.boss);
           this.world.bossActive = a.boss;
+          // midnight mode (#82): straight into the last phase once the intro is over
+          if (this.opts.mode === 'midnight' && MIDNIGHT.bossesStartFinal) this.boss.startFinal = true;
           this.setArenaWalls(a, true);
           audio.playSong(SONGS.boss);
           audio.play('roar');
@@ -563,7 +597,7 @@ export class NightScene implements Scene {
     if (this.heatmap) this.drawHeatmap(r, cam.x, cam.y);
     // hit / swap flash
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
-    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, popupTitle: this.popupTitle, prompts: this.game.prompts, p2: this.player2?.kidId ?? null });
+    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives || this.opts.mode === 'rush' ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, popupTitle: this.popupTitle, prompts: this.game.prompts, p2: this.player2?.kidId ?? null, elapsed: this.opts.mode === 'timeAttack' || this.opts.mode === 'rush' ? this.elapsed : null });
     this.drawStray(r, cam);
     if (this.boss) this.boss.drawHud(r);
     if (this.bubble) this.drawHint(r, cam);
@@ -602,6 +636,43 @@ export class NightScene implements Scene {
     const players = this.player2 ? [this.player, this.player2] : [this.player];
     const toArena = next ? Math.min(...players.map((p) => Math.max(0, next.x - p.centerX))) : null;
     return musicIntensity({ bossPhase: this.boss && this.boss.defeatTime < 0 ? this.boss.machine.phaseIndex : null, timer: this.timer, toArena, hp: this.squad.hp, maxHp: this.squad.maxHp });
+  }
+
+  private ended = false;
+  /** The clock for a timed run (#82): the rush carries its time from stage to stage. */
+  get elapsed(): number {
+    return (this.opts.rush?.time ?? 0) + this.runTime;
+  }
+
+  /**
+   * A post-game run is over (#82): record it if it was won, then go on: the
+   * rush to its next boss, everything else back to the post-game menu.
+   */
+  private endRun(won: boolean): void {
+    if (this.ended) return;
+    this.ended = true;
+    const save = this.game.save;
+    const rec = save.data.records;
+    const done = this.opts.onDone ?? (() => this.quitToHub());
+    const mode = this.opts.mode!;
+    let record = false;
+    if (won && this.night) {
+      if (this.opts.mode === 'rush') {
+        const stage = (this.opts.rush?.stage ?? 0) + 1;
+        if (stage < NIGHTS.length) {
+          this.game.replace(new NightScene(this.game, NIGHTS[stage], { ...this.opts, rush: { stage, hp: this.squad.hp, time: this.elapsed } }));
+          return;
+        }
+        if (rec.bossRush === null || this.elapsed < rec.bossRush) {
+          rec.bossRush = this.elapsed;
+          record = true;
+        }
+      } else if (this.opts.mode === 'timeAttack') record = bestTime(rec.timeAttack, this.night.id, this.runTime);
+      else if (this.opts.mode === 'midnight') record = bestTime(rec.midnight, this.night.id, this.runTime);
+    }
+    save.data.silver = Math.max(save.data.silver, this.squad.silver);
+    save.save();
+    done({ mode, night: this.night?.id ?? null, won, record, time: mode === 'rush' ? this.elapsed : this.runTime });
   }
 
   /** What the camera follows (#77). */

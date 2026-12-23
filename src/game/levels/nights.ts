@@ -167,3 +167,24 @@ export const FINALE: LevelSource = {
 
 export const ALL_LEVELS: LevelSource[] = [...NIGHTS.map((n) => n.source), FINALE];
 export const NIGHT_BY_ID: Record<string, NightDef> = Object.fromEntries(NIGHTS.map((n) => [n.id, n]));
+
+/**
+ * A boss-rush stage (#82): a night's arena on its own, cut out of the night,
+ * with a few steps of floor to walk in from. Built at run time.
+ */
+export function rushStage(n: NightDef): LevelSource {
+  const src = n.source;
+  const arena = src.objects!.find((o) => o.type === 'arena')!;
+  const H = src.rows.length;
+  const top = H - S.ROWS;
+  const ENTRY = 3;
+  const rows = src.rows.slice(top).map((r, y) => {
+    const a = r.slice(arena.tx, arena.tx + ARENA_W);
+    // the arena's own left edge, carried out three tiles (terrain only), with the start on the floor
+    const edge = a[0] === '#' ? '#' : '.';
+    return (y === S.ROWS - 3 ? '.P.' : edge.repeat(ENTRY)) + a;
+  });
+  const objects: NonNullable<LevelSource['objects']> = [{ type: 'arena', tx: ENTRY, ty: S.ROWS - 1, w: ARENA_W * 16, h: 240, props: { boss: n.boss } }];
+  for (const o of src.objects!) if (o.type !== 'arena' && o.tx >= arena.tx && o.tx < arena.tx + ARENA_W && o.ty >= top) objects.push({ ...o, tx: o.tx - arena.tx + ENTRY, ty: o.ty - top });
+  return { id: `rush-${n.id}`, theme: src.theme, rows, objects, props: { ...src.props } };
+}

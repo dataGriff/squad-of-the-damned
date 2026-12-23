@@ -154,6 +154,9 @@ export class World {
     }
   }
 
+  /** How fast enemies move relative to everything else (#82). */
+  enemyPace = 1;
+
   update(dt: number): void {
     this.time += dt;
     if (this.freeze > 0) {
@@ -162,7 +165,8 @@ export class World {
       return;
     }
     this.flash = Math.max(0, this.flash - 1);
-    for (const e of this.entities) if (!e.dead) e.update(this, dt);
+    // midnight mode (#82): enemies run on a faster clock than everything else
+    for (const e of this.entities) if (!e.dead) e.update(this, e.kind === 'enemy' ? dt * this.enemyPace : dt);
     this.entities = this.entities.filter((e) => !e.dead);
     this.particles.update(dt);
   }

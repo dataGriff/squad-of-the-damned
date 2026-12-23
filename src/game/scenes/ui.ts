@@ -23,6 +23,9 @@ import { DRIP, DRIP_PAL, OAK_CANOPY, OAK_CANOPY_PAL, OAK_TRUNK, OAK_TRUNK_PAL, R
 import { SILHOUETTE_PAL } from '../art/common';
 import { NightScene } from './night';
 import { StoryScene } from './story';
+import { PostGameScene } from './postgame';
+import { postGameUnlocked } from '../postgame';
+import { runClock } from '../hud';
 import { CHAPTERS, beforeChapter, storySoFar } from '../story';
 import { measure, paragraph, wrapTo, write } from '../design/type';
 import { SAFE, centred } from '../design/layout';
@@ -180,14 +183,19 @@ export class HubScene implements Scene {
   private nightMenu: Menu;
   private t = 0;
   constructor(private game: Game) {
-    this.menu = new Menu(['PICK A NIGHT', 'THE SQUAD', 'MONSTER MANUAL', 'STORY SO FAR', 'OPTIONS', 'TITLE SCREEN'], (i) => {
-      if (i === 0) this.mode = 'nights';
-      else if (i === 1) this.mode = 'squad';
-      else if (i === 2) game.push(new ManualScene(game));
-      else if (i === 3) {
+    // after the portal is closed, the post-game modes open (#82)
+    const after = postGameUnlocked(game.save.data);
+    const items = ['PICK A NIGHT', ...(after ? ['AFTER MIDNIGHT'] : []), 'THE SQUAD', 'MONSTER MANUAL', 'STORY SO FAR', 'OPTIONS', 'TITLE SCREEN'];
+    this.menu = new Menu(items, (i) => {
+      const item = items[i];
+      if (item === 'PICK A NIGHT') this.mode = 'nights';
+      else if (item === 'AFTER MIDNIGHT') game.replace(new PostGameScene(game));
+      else if (item === 'THE SQUAD') this.mode = 'squad';
+      else if (item === 'MONSTER MANUAL') game.push(new ManualScene(game));
+      else if (item === 'STORY SO FAR') {
         const seen = storySoFar(game.save.data.storySeen);
         game.replace(new StoryScene(game, seen.length ? seen : [CHAPTERS.intro], () => game.replace(new HubScene(game))));
-      } else if (i === 4) game.push(new OptionsScene(game));
+      } else if (item === 'OPTIONS') game.push(new OptionsScene(game));
       else game.replace(new TitleScene(game));
     });
     this.nightMenu = new Menu([], (i) => this.pickNight(i), () => (this.mode = 'main'));
@@ -274,7 +282,8 @@ export class HubScene implements Scene {
         const cards = nightCards(n.number);
         const ids = nightKeepsakes(n);
         const got = (list: string[], have: string[]) => `${list.filter((id) => have.includes(id)).length}/${list.length}`;
-        const line = `CARDS ${got(cards, save.cards)}` + (ids.length ? `  KEEPSAKES ${got(ids, save.keepsakes)}` : '');
+        const best = save.records.timeAttack[n.id];
+        const line = (best !== undefined ? `BEST ${runClock(best)}  ` : '') + `CARDS ${got(cards, save.cards)}` + (ids.length ? `  KEEPSAKES ${got(ids, save.keepsakes)}` : '');
         write(r, 'label', line, inner.x + inner.w, inner.y + inner.h - 8, { align: 'right' });
       }
     } else {

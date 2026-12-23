@@ -118,12 +118,19 @@ export abstract class Boss implements Damageable {
     return undefined;
   }
 
+  /** Start the fight in the last phase (midnight mode, #82), once the intro is over and the boss is in its world. */
+  startFinal = false;
+
   update(world: World, dt: number): void {
     if (this.flashTime > 0) this.flashTime -= dt;
     if (this.introTime > 0) {
       this.introTime -= dt;
       this.anim.update(dt);
       return;
+    }
+    if (this.startFinal) {
+      this.startFinal = false;
+      this.machine.skipToLastPhase();
     }
     if (this.defeatTime >= 0) {
       this.defeatTime += dt;

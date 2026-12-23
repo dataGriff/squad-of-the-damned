@@ -70,6 +70,25 @@ export interface SaveData {
   results: Record<string, NightBest>;
   /** Seconds played in this slot (#75). */
   playtime: number;
+  /** Post-game records (#82). */
+  records: Records;
+}
+
+/** Best times in the post-game modes (#82), in seconds. */
+export interface Records {
+  /** The whole boss rush, or null if never finished. */
+  bossRush: number | null;
+  /** Time attack, by night id. */
+  timeAttack: Record<string, number>;
+  /** Nights beaten in midnight mode, best time by night id. */
+  midnight: Record<string, number>;
+}
+
+/** Keep the better (lower) time under `key`. True if it's a new record. */
+export function bestTime(table: Record<string, number>, key: string, time: number): boolean {
+  if (key in table && table[key] <= time) return false;
+  table[key] = time;
+  return true;
 }
 
 /** A night's best showing (#75): each field is the best seen, not necessarily from one run. */
@@ -85,7 +104,7 @@ export const RANKS = ['S', 'A', 'B', 'C', 'D'];
 /** The upgrade each of the first four bosses gives (#74): kept here so a migration can grant it. */
 export const UPGRADE_FOR_NIGHT: Record<number, string> = { 1: 'ricochet', 2: 'linger', 3: 'pound', 4: 'cling' };
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 /** Save slots on the title screen (#75). */
 export const SLOTS = 3;
 export const SAVE_KEY = 'squad-of-the-damned';
@@ -119,6 +138,7 @@ export function defaultSave(): SaveData {
     cards: [],
     results: {},
     playtime: 0,
+    records: { bossRush: null, timeAttack: {}, midnight: {} },
   };
 }
 
@@ -154,6 +174,11 @@ export function migrate(raw: unknown): SaveData {
     // v4 had no cards, results or playtime (#75)
     data = { ...data, cards: [], results: {}, playtime: 0 };
     v = 5;
+  }
+  if (v < 6) {
+    // v5 had no post-game records (#82)
+    data = { ...data, records: { bossRush: null, timeAttack: {}, midnight: {} } };
+    v = 6;
   }
   return {
     ...base,
