@@ -104,6 +104,9 @@ function monsterArt(): ArtEntry[] {
     ['crow', [...SG.CROW.perch.frames, ...SG.CROW.flap.frames, ...SG.CROW.dive.frames, SG.CROW_DEAD], SG.CROW_PAL],
     ['mumrat', [...SG.MUMRAT.run.frames, ...SG.MUMRAT.stir.frames], SG.MUMRAT_PAL],
     ['eel', [SG.EEL_EYES, ...SG.EEL_RISE, SG.EEL_STRIKE, SG.EEL_DEAD], SG.EEL_PAL],
+    // the hotel (#80)
+    ['guest', [...SG.GUEST.walk.frames, SG.GUEST_GONE], SG.GUEST_PAL],
+    ['suitcase', [...M.SUITCASE.frames, M.SUITCASE_DEAD], M.SUITCASE_PAL],
     ['rat', [...M.RAT.frames, M.RAT_DEAD], M.RAT_PAL],
     ['hand', M.HAND.frames, M.HAND_PAL],
     ['frog', [...M.FROG.frames, M.FROG_SQUASH], M.FROG_PAL],
@@ -141,6 +144,11 @@ function itemArt(): ArtEntry[] {
     item('bubble', [I.BUBBLE], [I.BUBBLE_PAL], 'projectile'),
     item('chandelier', [CHANDELIER], [I.CHANDELIER_PAL]),
     item('sprinkler', [I.SPRINKLER], [I.SPRINKLER_PAL]),
+    // the hotel (#80): what gives the invisible away, and where the Invisible Man washes
+    item('footprint', [M.FOOTPRINT], [M.FOOTPRINT_PAL]),
+    item('teacup', [M.TEACUP], [M.TEACUP_PAL]),
+    item('fountain', M.FOUNTAIN, [M.FOUNTAIN_PAL]),
+    item('case', [M.THROWN_CASE], [M.SUITCASE_PAL], 'projectile'),
   ];
 }
 

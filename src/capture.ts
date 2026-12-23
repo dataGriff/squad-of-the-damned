@@ -23,6 +23,7 @@ import { Armour, Crow, Eel, Ghost, MumRat } from './game/enemies/signature';
 import type { VampireCount } from './game/bosses';
 import { BatCurtain } from './game/gates';
 import { Card } from './game/cards';
+import { StunCloud } from './game/projectiles';
 import { ResultsScene } from './game/scenes/results';
 import { KIDS, type KidId } from './game/squad';
 import { SAFE, contains } from './game/design/layout';
@@ -243,6 +244,10 @@ function shotTable(c: Capturer): Record<string, () => void> {
       p2.respawn(d.player.x - 420, groundAt(d, d.player.x - 420));
       c.step(4);
     },
+    'story-night6': () => {
+      g.replace(new StoryScene(g, [CHAPTERS['before-night6']], () => {}));
+      c.step(140);
+    },
     'story-upgrade': () => {
       g.replace(new StoryScene(g, [CHAPTERS['after-night3']], () => {}));
       c.step(10);
@@ -281,9 +286,25 @@ function shotTable(c: Capturer): Record<string, () => void> {
     night3: () => night(2, 0.6),
     night4: () => night(3, 0.3),
     night5: () => night(4, 0.5),
+    // the hotel (#80): the lobby, then guests in the corridor (footprints and a floating teacup)
+    night6: () => night(5, 0.12),
+    'night6-guests': () => {
+      night(5, 0.25);
+      c.step(60);
+    },
     boss: () => bossFight(2, 'wolfman'),
     'boss-count': () => bossFight(0, 'vampire'),
     'boss-gill': () => bossFight(4, 'gill'),
+    'boss-invisible': () => {
+      // floured by Mo's garlic: the only time you see him
+      bossFight(5, 'invisible');
+      const d = (g.scene as NightScene).debug;
+      d.player.invuln = 1e9;
+      const b = d.boss!;
+      d.world.add(new StunCloud(b.centerX, b.centerY));
+      c.step(30);
+      d.player.invuln = 0;
+    },
     // third phases (#76)
     'boss3-count': () =>
       phaseThree(0, 'vampire', 90, (d) => {
@@ -297,6 +318,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
         for (let i = 0; i < 300 && !d.player.pinned; i++) c.step(1);
         c.step(20);
       }),
+    'boss3-invisible': () => phaseThree(5, 'invisible', 120),
     'boss3-gill': () =>
       phaseThree(4, 'gill', 160, (d) => {
         d.player.respawn(d.boss!.arenaX + 13 * 16 + 4, d.map.objectsOfType('arena')[0].y + 80);
@@ -307,7 +329,7 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.step(20);
     },
     finale: () => {
-      g.save.data.nightsCleared = [1, 2, 3, 4, 5];
+      g.save.data.nightsCleared = [1, 2, 3, 4, 5, 6];
       g.replace(new NightScene(g, null));
       c.step(10);
       c.press('menu');

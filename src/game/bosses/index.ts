@@ -1,4 +1,5 @@
 /** The five bosses (#23–#27), each three phases of states on the framework; the third (#76) changes the fight. */
+import { InvisibleMan } from './invisible';
 import { overlaps } from '../../engine/physics';
 import type { Renderer } from '../../engine/render';
 import { audio } from '../../engine/audio';
@@ -1256,6 +1257,8 @@ export function spawnBoss(id: string, x: number, y: number): Boss | null {
       return new Mummy(x, y);
     case 'gill':
       return new GillCreature(x, y);
+    case 'invisible':
+      return new InvisibleMan(x, y);
     default:
       return null;
   }

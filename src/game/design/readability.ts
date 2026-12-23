@@ -28,7 +28,7 @@ import { STYLES, type StyleName } from './type';
 import { hex, type Colour } from './tokens';
 import { contrast, lum, simulate } from './vision';
 
-export const NIGHT_THEMES: Theme[] = ['mansion', 'graveyard', 'suburb', 'sewer', 'drain'];
+export const NIGHT_THEMES: Theme[] = ['mansion', 'graveyard', 'suburb', 'sewer', 'drain', 'hotel'];
 
 /** Luminance contrast between two colours (WCAG ratio). */
 export function lumContrast(a: string, b: string): number {
@@ -173,6 +173,9 @@ const OBJECT_ART: Record<string, string[]> = {
   crow: ['enemy:crow'],
   mumrat: ['enemy:mumrat'],
   eel: ['enemy:eel'],
+  guest: ['enemy:guest', 'item:footprint', 'item:teacup'],
+  suitcase: ['enemy:suitcase'],
+  fountain: ['item:fountain'],
   page: ['item:page'],
   lamp: ['item:lamp'],
   crate: ['item:crate'],
@@ -197,6 +200,7 @@ const BOSS_ART: Record<string, string[]> = {
   wolfman: ['boss:wolfman'],
   mummy: ['boss:mummy', 'projectile:bandage'],
   gill: ['boss:gill', 'projectile:bubble'],
+  invisible: ['boss:invisible', 'projectile:case', 'item:footprint'],
 };
 
 /** The nights each gameplay entry appears in, from the level data. Kids and their shots appear everywhere. */

@@ -349,6 +349,63 @@ export const DR_OUTFLOW = piece(32, (g) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Night 6: the hotel on Hill St (#80)                                  */
+/* ------------------------------------------------------------------ */
+
+/** The lobby: a reception desk with a bell, luggage that isn't all luggage, a gallery above. */
+export const HT_LOBBY = piece(32, (g) => {
+  g.box(11, 15, 11, 12, '#'); // the desk
+  g.row(3, 8, 9, '-').row(18, 24, 8, '-').row(26, 29, 10, '-');
+  g.put(6, 12, 'k').put(21, 12, 'k').put(27, 12, 'k');
+  g.put(21, 7, 'S').put(17, 12, 'L');
+  g.zone('card', 28, 9, 28, 9, { id: 'card-guest' }); // monster card (#75)
+});
+
+/** The corridor: a low ceiling, numbered doors, and guests you only see by their footprints and their tea. */
+export const HT_CORRIDOR = piece(32, (g) => {
+  g.box(0, 31, 0, 5, '#');
+  for (const x of [4, 12, 20, 28]) g.put(x, 12, 'D');
+  g.put(9, 12, 'u').put(23, 12, 'u');
+  g.row(14, 17, 9, '-').put(15, 8, 'h');
+});
+
+/** Vertical section (#72): down the stairwell, two screens tall, landing by landing. */
+export const HT_STAIRWELL = piece(
+  24,
+  (g) => {
+    g.box(0, 3, 13, 29, '#'); // the top landing you come off
+    g.box(20, 23, 0, 24, '#'); // the far wall; the way on is at the bottom
+    g.row(5, 8, 17, '-').row(11, 14, 20, '-').row(5, 8, 23, '-').row(14, 18, 24, '-');
+    g.put(10, 27, 'k').put(7, 22, 'S').put(16, 27, 'u');
+  },
+  30,
+);
+
+/** Upgrade gate (#74, the wall jump): the laundry chute. Only Pip's wall jump climbs it, to a card on the shelf. */
+export const HT_CHUTE = piece(16, (g) => {
+  g.col(5, 1, 10, '#');
+  g.col(8, 1, 10, '#');
+  g.put(8, 2, '.').put(8, 3, '.'); // the way onto the shelf
+  g.row(5, 13, 1, '#');
+  g.row(9, 12, 4, '#');
+  g.col(13, 1, 4, '#');
+  g.put(6, 12, 'w');
+  g.put(10, 3, 'S');
+  g.zone('card', 12, 3, 12, 3, { id: 'card-suitcase' }); // monster card (#75)
+  g.put(12, 12, 'k');
+});
+
+/** The service door: Bruno breaks it in; the Invisible Man's page is in the linen room behind it. */
+export const HT_SERVICE = piece(32, (g) => {
+  g.col(10, 0, 8, '#');
+  g.box(10, 10, 9, 12, 'X');
+  g.row(13, 17, 10, '-');
+  g.put(15, 9, 'S');
+  g.put(20, 12, 'M').put(25, 12, 'k').put(29, 12, 'L');
+  g.zone('card', 17, 8, 17, 8, { id: 'card-invisible' }); // monster card (#75)
+});
+
+/* ------------------------------------------------------------------ */
 /* Shared                                                               */
 /* ------------------------------------------------------------------ */
 

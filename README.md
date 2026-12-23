@@ -32,6 +32,8 @@ npm run dev        # http://localhost:5173
 
 The title screen has **three save slots**, each showing nights cleared, completion and playtime. Every night hides **three monster cards** off the main path (some only a kid's upgrade reaches), and ends on a **results screen**: time against par, deaths, pages, cards and silver, ranked S to D. The treehouse night list shows each night's best rank and cards found.
 
+**Six nights:** Elm St (the Count), the graveyard (the Stitched Giant), Maple Drive (the Wolfman), the museum (the Mummy), the storm drain (the Gill Creature) and the hotel on Hill St (the Invisible Man, #80), whom you only see by his footprints until Mo's garlic flour coats him. Then midnight at the portal.
+
 **Two players:** Options → Player 2 sets local co-op. *Keyboard* puts player two on the right half (arrows to move, `/` jump, `.` ability, `,` swap, Backspace pause; remap them under Remap Keys → right) and player one keeps WASD. *Gamepad 2* gives player two the second pad. Player two wears a different kid from player one and swaps among the rest; hearts, silver and lives are shared. The camera frames both; if one falls a screen behind, an arrow marks them and after two seconds they're pulled to the other.
 
 Dev keys: **F3** death heatmap, **F9** start/stop GIF recording.

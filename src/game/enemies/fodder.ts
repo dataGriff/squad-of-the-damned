@@ -1,11 +1,12 @@
-/** Fodder set (#21): bats, rats, zombie hands, bog frogs. */
+/** Fodder set (#21): bats, rats, zombie hands, bog frogs; and the hotel's snapping suitcases (#80). */
 import { applyGravity, stepBody } from '../../engine/physics';
-import { BAT, BAT_DEAD, BAT_PAL, FROG, FROG_PAL, FROG_SQUASH, HAND, HAND_PAL, RAT, RAT_DEAD, RAT_PAL } from '../art/monsters';
+import { BAT, BAT_DEAD, BAT_PAL, FROG, FROG_PAL, FROG_SQUASH, HAND, HAND_PAL, RAT, RAT_DEAD, RAT_PAL, SUITCASE, SUITCASE_DEAD, SUITCASE_PAL } from '../art/monsters';
 import { Enemy } from './base';
 import { spawnSignature } from './signature';
 import type { World } from '../world';
 import type { Renderer } from '../../engine/render';
 import { rand } from '../../engine/random';
+import { audio } from '../../engine/audio';
 
 export class Bat extends Enemy {
   protected corpse() {
@@ -143,6 +144,42 @@ export class BogFrog extends Enemy {
   }
 }
 
+/**
+ * Snapping suitcase (#80): sits shut among the luggage until you come close,
+ * then hops at you with its lid snapping. Can't turn in the air.
+ */
+export class Suitcase extends Enemy {
+  protected corpse() {
+    return { sprite: SUITCASE_DEAD, vx: 0, vy: 0, gravity: 0, life: 0.6 };
+  }
+  private wait = 0.3;
+  constructor(x: number, y: number) {
+    super(x, y, { w: 14, h: 10, hp: 2, speed: 75, aggroRange: 64, colour: 'tan', anims: { snap: SUITCASE }, pal: SUITCASE_PAL });
+  }
+  think(world: World, dt: number): void {
+    const b = this.body;
+    const { dx } = this.senses(world);
+    if (b.onGround) {
+      b.vx = 0;
+      this.anim.frame = 0;
+      if (this.aggro) this.wait -= dt;
+      if (this.wait <= 0) {
+        this.dir = Math.sign(dx) || this.dir;
+        b.vx = this.dir * this.opts.speed;
+        b.vy = -190;
+        this.wait = 0.7 + rand() * 0.3;
+        audio.play('tick');
+      }
+    } else this.anim.frame = 1; // lid open mid-hop
+    applyGravity(b, dt);
+    stepBody(b, world.map, dt);
+    if (b.hitWall) {
+      this.dir = -this.dir;
+      b.vx = this.dir * this.opts.speed;
+    }
+  }
+}
+
 export function spawnEnemy(type: string, x: number, y: number): Enemy | null {
   switch (type) {
     case 'bat':
@@ -153,6 +190,8 @@ export function spawnEnemy(type: string, x: number, y: number): Enemy | null {
       return new ZombieHand(x, y);
     case 'frog':
       return new BogFrog(x, y);
+    case 'suitcase':
+      return new Suitcase(x, y);
     default:
       return spawnSignature(type, x, y);
   }

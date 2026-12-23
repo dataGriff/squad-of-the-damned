@@ -11,9 +11,9 @@ import { pal } from './palette';
 import type { Entity, World } from './world';
 
 export interface CardDef {
-  /** The night it's hidden in (1-5). */
+  /** The night it's hidden in (1-6). */
   night: number;
-  /** Its number in the set, 1-15. */
+  /** Its number in the set, 1-18. */
   no: number;
   name: string;
   /** The upgrade needed to reach it, if any. */
@@ -36,6 +36,9 @@ export const CARDS: Record<string, CardDef> = {
   'card-gill': { night: 5, no: 13, name: 'THE GILL CREATURE' },
   'card-eel': { night: 5, no: 14, name: 'EEL' },
   'card-squad': { night: 5, no: 15, name: 'THE SQUAD (SHINY!)' },
+  'card-invisible': { night: 6, no: 16, name: 'THE INVISIBLE MAN' },
+  'card-guest': { night: 6, no: 17, name: 'INVISIBLE GUEST' },
+  'card-suitcase': { night: 6, no: 18, name: 'SNAPPING SUITCASE', needs: 'cling' },
 };
 
 /** Card ids hidden in a night. */

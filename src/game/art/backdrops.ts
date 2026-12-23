@@ -618,6 +618,53 @@ function rain(name: string, frame: number): Sprite {
 }
 
 /* ------------------------------------------------------------------ */
+/* Hotel (Night 6, #80)                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Flock wallpaper: vertical stripes with a small diamond in every other one. */
+function flock(name: string): Sprite {
+  const h = 112;
+  const p = new PixelArt(32, h, 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < 32; x++) if (x % 16 < 7) p.set(x, y, 2);
+  for (let y = 6; y < h; y += 16) p.stamp(['.3.', '3.3', '.3.'], 10, y);
+  for (let y = 14; y < h; y += 16) p.stamp(['.2.', '2.2', '.2.'], 26, y);
+  return p.toSprite(name);
+}
+
+/** A corridor of numbered doors, each with a brass plate and a lit gap under it. */
+function corridorDoor(name: string): Sprite {
+  const p = new PixelArt(40, 88);
+  p.rect(0, 0, 40, 88, 1);
+  p.rect(3, 3, 34, 85, 2);
+  p.rect(6, 8, 28, 30, 1).rect(7, 9, 26, 28, 2);
+  p.rect(6, 44, 28, 36, 1).rect(7, 45, 26, 34, 2);
+  p.rect(16, 14, 8, 5, 3).hline(17, 16, 6, 1); // number plate
+  p.rect(30, 46, 3, 3, 3); // handle
+  p.hline(4, 86, 32, 3); // light under the door
+  return p.toSprite(name);
+}
+
+/** A wall sconce: brass arm and a shade that flickers. */
+function sconce(name: string, frame: number): Sprite {
+  const p = new PixelArt(12, 18);
+  p.vline(6, 10, 8, 1).hline(3, 16, 7, 1);
+  p.tri(1, 9, 6, 1, 11, 9, 2);
+  p.hline(1, 9, 11, 1);
+  p.rect(5, 3 + frame, 2, 3, 3);
+  return p.toSprite(`${name}_${frame}`);
+}
+
+/** The skirting and dado rail along the corridor. */
+function dado(name: string): Sprite {
+  const h = 72;
+  const p = new PixelArt(32, h, 2);
+  p.rect(0, 0, 32, 2, 3).rect(0, 2, 32, 2, 1);
+  for (let x = 0; x < 32; x += 16) p.rect(x + 2, 10, 12, h - 20, 1).rect(x + 3, 11, 10, h - 22, 2).hline(x + 3, 11, 10, 3);
+  p.rect(0, h - 4, 32, 4, 1);
+  return p.toSprite(name);
+}
+
+/* ------------------------------------------------------------------ */
 /* Assembly                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -685,6 +732,15 @@ export const BACKDROPS: Record<Theme, BackLayer[]> = {
     { frames: LM.POUR, pal: pal('navy', 'skyBlue', 'white'), y: 170, factor: 0.12, every: 1024, offset: 92, fps: 10 },
     { frames: [lightShafts('bd_dr_shafts')], pal: pal('black', 'teal', 'iceBlue'), y: 16, factor: 0.35, strikePal: pal('black', 'white', 'white'), cycle: { index: 3, colours: cycleList(['iceBlue', 'white', 'iceBlue', 'cyan']), fps: 3 } },
     { frames: [0, 1, 2, 3].map((f) => rain('bd_dr_rain', f)), pal: pal('teal', 'skyBlue', 'skyBlue'), y: 16, factor: 0.35, fps: 12, every: 64, strikePal: pal('white', 'white', 'white'), cycle: { index: 2, colours: cycleList(['skyBlue', 'iceBlue', 'periwinkle']), fps: 8 } },
+  ],
+  hotel: [
+    { frames: [flock('bd_ht_flock')], pal: pal('black', 'darkGreen', 'olive'), y: 26, factor: 0.5 },
+    { frames: [moulding('bd_ht_moulding')], pal: pal('black', 'darkGreen', 'rust'), y: 16, factor: 0.5 },
+    { frames: [glow('bd_ht_glow', 18)], pal: pal('darkGreen', 'darkGreen', 'darkGreen'), y: 46, factor: 0.5, every: 160, offset: 50, cycle: { index: 1, colours: cycleList(['darkGreen', 'darkGreen', 'olive', 'darkGreen']), fps: 4 } },
+    { frames: [corridorDoor('bd_ht_door')], pal: pal('black', 'darkBrown', 'amber'), y: 112, factor: 0.5, every: 160, offset: 100 },
+    { frames: [0, 1].map((f) => sconce('bd_ht_sconce', f)), pal: pal('black', 'rust', 'yellow'), y: 56, factor: 0.5, every: 160, offset: 64, fps: 4, cycle: { index: 3, colours: cycleList(['yellow', 'white', 'yellow', 'amber', 'yellow']), fps: 6 } },
+    { frames: [dado('bd_ht_dado')], pal: pal('black', 'darkBrown', 'brown'), y: 140, factor: 0.5 },
+    { frames: [LM.LIFT], pal: pal('black', 'darkGrey', 'amber'), y: 96, factor: 0.5, every: 800, offset: 360 },
   ],
   hub: [],
 };

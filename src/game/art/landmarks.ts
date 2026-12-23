@@ -15,6 +15,11 @@ const MINI: Record<string, string[]> = {
   G: ['.11', '1..', '1.1', '1.1', '.11'],
   R: ['11.', '1.1', '11.', '1.1', '1.1'],
   Y: ['1.1', '1.1', '.1.', '.1.', '.1.'],
+  H: ['1.1', '1.1', '111', '1.1', '1.1'],
+  O: ['.1.', '1.1', '1.1', '1.1', '.1.'],
+  T: ['111', '.1.', '.1.', '.1.', '.1.'],
+  I: ['111', '.1.', '.1.', '.1.', '111'],
+  F: ['111', '1..', '11.', '1..', '1..'],
 };
 function sign(p: PixelArt, text: string, x: number, y: number, c: number): void {
   [...text].forEach((ch, i) => {
@@ -364,3 +369,36 @@ export const WILLOW: Sprite = (() => {
 export function allLandmarkSprites(): Sprite[] {
   return [STAIRCASE, CARPET, CHANDELIER, CHURCH, WATER_TOWER, GREY_HOUSE, MUSEUM, BROKEN_RIM, OUTFLOW, ...POUR, OAK, WILLOW];
 }
+
+/* ------------------------------------------------------------------ */
+/* Night 6 (#80): the hotel lift, its floor dial stuck between floors   */
+/* ------------------------------------------------------------------ */
+
+export const LIFT: Sprite = (() => {
+  const W = 64;
+  const H = 104;
+  const p = new PixelArt(W, H);
+  // the dial: a half-moon of floor marks with the needle stuck at six
+  const cx = 32;
+  const cy = 22;
+  for (let a = 0; a <= 180; a += 2) {
+    const r = (a * Math.PI) / 180;
+    p.set(Math.round(cx - Math.cos(r) * 14), Math.round(cy - Math.sin(r) * 14), 1);
+    p.set(Math.round(cx - Math.cos(r) * 15), Math.round(cy - Math.sin(r) * 15), 3);
+  }
+  p.ellipse(cx, cy - 4, 12, 8, 2);
+  p.hline(cx - 16, cy, 33, 3);
+  for (let i = 0; i <= 6; i++) {
+    const r = (i / 6) * Math.PI;
+    p.set(Math.round(cx - Math.cos(r) * 11), Math.round(cy - Math.sin(r) * 11), 1);
+  }
+  p.line(cx, cy, cx + 9, cy - 6, 1).set(cx, cy - 1, 3);
+  // brass frame and the doors, one ajar on the dark
+  p.rect(8, 28, 48, 76, 3);
+  p.rect(10, 30, 44, 74, 1);
+  p.rect(12, 32, 19, 72, 2).rect(33, 32, 12, 72, 2);
+  for (let y = 36; y < 100; y += 8) p.hline(13, y, 17, 1).hline(34, y, 10, 1);
+  p.vline(31, 32, 72, 3);
+  sign(p, 'HOTEL', 22, 0, 3);
+  return p.toSprite('lm_lift');
+})();

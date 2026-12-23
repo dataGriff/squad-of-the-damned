@@ -17,9 +17,10 @@ function kidsRequiredBy(map: TileMap, boss: string): Set<string> {
   if (map.objectsOfType('sluice').length || map.objectsOfType('crate').length) req.add('big');
   if (boss === 'vampire') req.add('garlic');
   if (boss === 'wolfman') req.add('sling');
+  if (boss === 'invisible') req.add('garlic'); // only Mo's flour shows him (#80)
   for (const s of map.objectsOfType('seal')) {
     const need = String(s.props.need);
-    req.add(need === 'shot' ? 'sling' : need === 'bomb' ? 'garlic' : need === 'crate' ? 'big' : 'little');
+    req.add(need === 'shot' ? 'sling' : need === 'bomb' || need === 'unseen' ? 'garlic' : need === 'crate' ? 'big' : 'little');
   }
   return req;
 }

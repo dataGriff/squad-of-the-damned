@@ -156,7 +156,7 @@ describe('save slots (#75)', () => {
     s.addCard('card-count');
     s.data.playtime = 754;
     expect(completion(s.data)).toBeGreaterThan(0);
-    expect(slotLine(s.data)).toMatch(/^1\/5 +\d+% +12:34$/);
+    expect(slotLine(s.data)).toMatch(new RegExp(`^1/${NIGHTS.length} +\\d+% +12:34$`));
     s.data.nightsCleared = [1, 2, 3, 4, 5];
     s.data.gameComplete = true;
     s.data.pages = ['vampire', 'giant', 'wolfman', 'mummy', 'gill'];

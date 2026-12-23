@@ -12,6 +12,8 @@
  *   together. Only silver or garlic keeps it down.
  * - Eel (storm drain): lurks in the water and lunges out at the edge. Pip's
  *   double jump clears it; or bait it and cross while it sulks.
+ * - Guest (hotel, #80): invisible. You see its footprints and the teacup it
+ *   carries. Mo's garlic flour coats it; then anything hits it.
  */
 import { anim } from '../../engine/sprites';
 import { applyGravity, stepBody } from '../../engine/physics';
@@ -21,8 +23,10 @@ import { rand } from '../../engine/random';
 import { FLASH_PAL } from '../art/common';
 import {
   ARMOUR, ARMOUR_DOWN, ARMOUR_PAL, CROW, CROW_DEAD, CROW_PAL, EEL_DEAD, EEL_EYES, EEL_PAL, EEL_RISE, EEL_STRIKE,
-  GHOST, GHOST_EYES, GHOST_FADE, GHOST_PAL, MUMRAT, MUMRAT_DUST, MUMRAT_PAL,
+  GHOST, GHOST_EYES, GHOST_FADE, GHOST_PAL, GUEST, GUEST_GONE, GUEST_PAL, MUMRAT, MUMRAT_DUST, MUMRAT_PAL,
 } from '../art/signature';
+import { TEACUP, TEACUP_PAL } from '../art/monsters';
+import { Footprints } from '../hotel';
 import type { Weakness } from '../manual';
 import type { World } from '../world';
 import { Enemy } from './base';
@@ -370,6 +374,60 @@ export class Eel extends Enemy {
   }
 }
 
+/* ------------------------------------------------------------------ */
+
+/**
+ * The invisible guest (#80): wanders the corridors in slippers you can't see.
+ * Footprints and a floating teacup give it away. Flour (Mo's garlic) shows it
+ * up for a few seconds; until then shots pass straight through.
+ */
+export class Guest extends Enemy {
+  static FLOURED = 4;
+  floured = 0;
+  prints = new Footprints();
+  private t = rand() * 6;
+  constructor(x: number, y: number) {
+    super(x, y, { w: 12, h: 22, hp: 2, speed: 30, aggroRange: 100, colour: 'white', anims: GUEST, pal: GUEST_PAL });
+  }
+  protected corpse() {
+    return { sprite: GUEST_GONE, vx: 0, vy: 0, gravity: 0, life: 0.8 };
+  }
+  get visible(): boolean {
+    return this.floured > 0;
+  }
+  hit(world: World, kind: HitKind, damage: number, fromX: number): boolean {
+    if (this.dead) return false;
+    if (kind === 'garlic') {
+      this.floured = Guest.FLOURED;
+      world.particles.burst(this.centerX, this.centerY, 'white', 8, 50);
+    } else if (!this.visible) return false; // passes straight through
+    return super.hit(world, kind, damage, fromX);
+  }
+  update(world: World, dt: number): void {
+    if (this.floured > 0) this.floured -= dt;
+    this.prints.update(dt);
+    super.update(world, dt);
+    const b = this.body;
+    this.prints.step(this.centerX, b.y + b.h, this.dir, b.onGround);
+  }
+  think(world: World, dt: number): void {
+    this.t += dt;
+    const { dx } = this.senses(world);
+    if (this.aggro && this.body.onGround) this.dir = Math.sign(dx) || this.dir;
+    this.patrol(world, dt, this.aggro ? this.opts.speed * 1.5 : this.opts.speed);
+  }
+  draw(r: Renderer, cx: number, cy: number, alpha: number): void {
+    this.prints.draw(r, cx, cy);
+    if (this.visible && !(this.floured < 0.5 && Math.floor(this.floured * 16) % 2)) return super.draw(r, cx, cy, alpha);
+    // the teacup, carried at hand height, bobbing as it walks
+    const b = this.body;
+    const x = b.px + (b.x - b.px) * alpha - cx + b.w / 2 + (this.dir > 0 ? 3 : -9);
+    const y = b.py + (b.y - b.py) * alpha - cy + 11 + Math.round(Math.sin(this.t * 8));
+    r.sprite(TEACUP, TEACUP_PAL, x, y, this.dir > 0);
+    if (this.stunTime > 0) r.marker('*', x, y - 10, 'good');
+  }
+}
+
 export function spawnSignature(type: string, x: number, y: number): Enemy | null {
   switch (type) {
     case 'armour':
@@ -382,6 +440,8 @@ export function spawnSignature(type: string, x: number, y: number): Enemy | null
       return new MumRat(x, y);
     case 'eel':
       return new Eel(x, y);
+    case 'guest':
+      return new Guest(x, y);
     default:
       return null;
   }

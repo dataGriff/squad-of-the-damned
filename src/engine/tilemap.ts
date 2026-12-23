@@ -299,6 +299,10 @@ export const CHAR_TO_OBJECT: Record<string, { type: string; w: number; h: number
   c: { type: 'crow', w: 16, h: 16 },
   m: { type: 'mumrat', w: 16, h: 16 },
   e: { type: 'eel', w: 16, h: 16 },
+  // the hotel (#80): an invisible guest, a snapping suitcase, the lobby fountain
+  u: { type: 'guest', w: 16, h: 16 },
+  k: { type: 'suitcase', w: 16, h: 16 },
+  F: { type: 'fountain', w: 32, h: 32 },
   // upgrade gates (#74): a latch that lifts iron bars, and the foot of a wall-jump shaft (for hints).
   // Keepsakes carry an id, so set pieces place them as zones.
   R: { type: 'latch', w: 16, h: 16 },

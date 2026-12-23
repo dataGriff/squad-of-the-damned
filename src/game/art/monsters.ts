@@ -479,6 +479,141 @@ export const GILL: Record<string, AnimDef> = {
 };
 
 /* ================================================================== */
+/* Night 6 (#80): the Invisible Man (32×32), only ever seen floured     */
+/* ================================================================== */
+
+/** Flour-dusted: the only way he's ever drawn. Grey shade, pale flour, white highlights. */
+export const INVISIBLE_PAL = pal('darkGrey', 'lightGrey', 'white');
+
+function invisible(pose: 'idle' | 'stepA' | 'stepB' | 'throw' | 'wash'): Sprite {
+  const p = new PixelArt(32, 32);
+  const bend = pose === 'wash' ? 5 : 0;
+  const step = pose === 'stepA' ? 1 : pose === 'stepB' ? -1 : 0;
+  // trouser legs and shoes
+  p.rect(12 + step, 26, 3, 5, 2).rect(17 - step, 26, 3, 5, 2);
+  p.rect(10 + step, 30, 5, 2, 1).rect(17 - step, 30, 5, 2, 1);
+  // long overcoat, flared at the hem, collar turned up
+  p.rect(11, 13 + bend, 10, 14 - bend, 2);
+  p.tri(8, 27, 11, 13 + bend, 11, 27, 2).tri(21, 13 + bend, 24, 27, 21, 27, 2);
+  p.tri(10, 13 + bend, 13, 10 + bend, 14, 14 + bend, 2).tri(18, 14 + bend, 19, 10 + bend, 22, 13 + bend, 2);
+  // head wrapped in bandages, dark round glasses, the wide-brimmed hat
+  const hx = pose === 'wash' ? 11 : 15;
+  const hy = 8 + bend;
+  p.ellipse(hx, hy, 4.5, 4, 2);
+  p.rect(hx - 5, hy - 9, 10, 4, 2).hline(hx - 8, hy - 5, 16, 2);
+  // arms: at the sides, one raised to throw, or both down in the water
+  if (pose === 'throw') {
+    p.limb(13, 15, 7, 4, 2, 2).limb(20, 15, 23, 22, 2, 2);
+    p.ellipse(7, 3, 2, 2, 3);
+  } else if (pose === 'wash') {
+    p.limb(12, 15 + bend, 6, 26, 2, 2).limb(19, 15 + bend, 12, 27, 2, 2);
+    p.ellipse(6, 27, 2, 1.5, 3).ellipse(12, 28, 2, 1.5, 3);
+  } else {
+    p.limb(12, 15, 9 + step, 24, 2, 2).limb(20, 15, 22 - step, 24, 2, 2);
+    p.ellipse(9 + step, 25, 1.8, 1.8, 3).ellipse(22 - step, 25, 1.8, 1.8, 3);
+  }
+  rim(p, 2, 1);
+  // bandage wraps, glasses and the hat band
+  for (let y = hy - 3; y <= hy + 3; y += 2) p.hline(hx - 3, y, 7, 3);
+  p.circle(hx - 2, hy - 1, 1.4, 1).circle(hx + 1, hy - 1, 1.4, 1);
+  p.hline(hx - 5, hy - 6, 10, 1);
+  // coat buttons and belt
+  for (let y = 16 + bend; y < 26; y += 3) p.set(16, y, 1);
+  p.hline(11, 21, 10, 1);
+  return sp(p, `invisible_${pose}`);
+}
+/** Defeat: the coat crumples to an empty heap with the hat on top. */
+function emptyCoat(k: number): Sprite {
+  const p = new PixelArt(32, 32);
+  const h = [20, 12, 6][k];
+  p.tri(6, 31, 16, 31 - h, 26, 31, 2);
+  p.rect(8, 28, 16, 3, 2);
+  p.rect(12, 30 - h - 4, 8, 3, 2).hline(9, 30 - h - 1, 14, 2); // the hat, falling with it
+  rim(p, 2, 1);
+  p.hline(12, 30 - h - 2, 8, 1);
+  for (let x = 9; x < 24; x += 4) p.set(x, 29, 3);
+  return sp(p, `invisible_coat_${k}`);
+}
+export const INVISIBLE: Record<string, AnimDef> = {
+  idle: anim([invisible('idle')], 1),
+  walk: anim([invisible('stepA'), invisible('idle'), invisible('stepB'), invisible('idle')], 8),
+  attack: anim([invisible('throw')], 1),
+  wash: anim([invisible('wash')], 1),
+  collapse: anim([emptyCoat(0), emptyCoat(1), emptyCoat(2)], 4, false),
+};
+
+/* ---------- hotel fodder: the snapping suitcase ---------- */
+
+/** Tan leather, cream straps and teeth: it looks like the luggage until it hops. */
+export const SUITCASE_PAL = pal('darkBrown', 'tan', 'cream');
+function suitcase(open: boolean): Sprite {
+  const p = new PixelArt(16, 13);
+  p.rect(1, 6, 14, 7, 2);
+  if (open) {
+    // lid flung up, a row of teeth along each edge
+    p.tri(1, 6, 3, 0, 14, 2, 2).rect(3, 1, 11, 2, 2);
+    for (let x = 3; x < 14; x += 2) p.set(x, 4, 3).set(x + 1, 6, 3);
+  } else {
+    p.rect(1, 3, 14, 3, 2);
+    p.rect(6, 1, 4, 2, 1); // handle
+  }
+  rim(p, 2, 1);
+  p.vline(5, 7, 5, 3).vline(11, 7, 5, 3); // straps
+  if (!open) p.rect(7, 5, 2, 2, 3); // clasp
+  return sp(p, open ? 'suitcase_open' : 'suitcase_shut');
+}
+export const SUITCASE: AnimDef = anim([suitcase(false), suitcase(true)], 6);
+export const SUITCASE_DEAD = (() => {
+  const p = new PixelArt(16, 13);
+  p.rect(1, 9, 14, 4, 2).tri(1, 9, 8, 5, 15, 9, 2);
+  rim(p, 2, 1);
+  p.set(4, 10, 3).set(9, 11, 3).set(12, 10, 3);
+  return sp(p, 'suitcase_dead');
+})();
+
+/** A case he picks up and throws: the object you see moving before you see him. */
+export const THROWN_CASE = (() => {
+  const p = new PixelArt(10, 8);
+  p.rect(0, 2, 10, 6, 2).rect(3, 0, 4, 2, 1);
+  rim(p, 2, 1);
+  p.vline(3, 3, 4, 3).vline(6, 3, 4, 3);
+  return sp(p, 'thrown_case');
+})();
+
+/** The lobby fountain he washes the flour off in (32×32): water frames cycle. */
+export const FOUNTAIN_PAL = pal('darkGrey', 'lightGrey', 'skyBlue');
+export const FOUNTAIN: Sprite[] = [0, 1, 2].map((f) => {
+  const p = new PixelArt(32, 32);
+  // basin
+  p.rect(1, 22, 30, 10, 2).hline(0, 22, 32, 1).hline(1, 23, 30, 3);
+  for (let x = 4; x < 30; x += 6) p.vline(x, 25, 6, 1);
+  // column and bowl
+  p.rect(14, 10, 4, 12, 2).vline(14, 10, 12, 1);
+  p.ellipse(16, 10, 8, 2, 2).hline(8, 11, 17, 1);
+  // water: a spout falling into the bowl and over its rim into the basin
+  for (let y = 0; y < 9; y++) if ((y + f) % 3) p.set(16, y + 1, 3);
+  for (const sx of [-1, 1]) for (let y = 0; y < 10; y++) if ((y + f) % 3) p.set(16 + sx * (9 + Math.floor(y / 3)), 12 + y, 3);
+  for (let x = 3; x < 29; x++) if ((x + f) % 4 === 0) p.set(x, 21, 3);
+  return sp(p, `fountain_${f}`);
+});
+
+/** A footprint on the carpet (#80): the guests and the Invisible Man leave these. */
+export const FOOTPRINT = (() => {
+  const p = new PixelArt(4, 2);
+  p.hline(0, 0, 3, 1).hline(1, 1, 3, 1);
+  return sp(p, 'footprint');
+})();
+export const FOOTPRINT_PAL = pal('lightGrey', 'lightGrey', 'lightGrey');
+/** The teacup a guest carries: it floats along at hand height. */
+export const TEACUP = (() => {
+  const p = new PixelArt(7, 5);
+  p.rect(1, 0, 4, 3, 2).hline(0, 4, 7, 1).set(5, 1, 1).set(6, 1, 1).set(6, 2, 1).set(2, 3, 1).set(3, 3, 1);
+  p.hline(1, 0, 4, 3);
+  return sp(p, 'teacup');
+})();
+export const TEACUP_PAL = pal('black', 'white', 'skyBlue');
+
+/* ================================================================== */
 /* Tables                                                               */
 /* ================================================================== */
 
@@ -488,8 +623,9 @@ export const BOSS_PALETTES: Record<string, SpritePalette> = {
   wolfman: WOLF_PAL,
   mummy: MUMMY_PAL,
   gill: GILL_PAL,
+  invisible: INVISIBLE_PAL,
 };
-export const BOSS_ANIMS: Record<string, Record<string, AnimDef>> = { vampire: VAMPIRE, giant: GIANT, wolfman: WOLFMAN, mummy: MUMMY, gill: GILL };
+export const BOSS_ANIMS: Record<string, Record<string, AnimDef>> = { vampire: VAMPIRE, giant: GIANT, wolfman: WOLFMAN, mummy: MUMMY, gill: GILL, invisible: INVISIBLE };
 
 /** Manual hint art lookup. */
 export const CREATURE_ART: Record<string, { sprite: Sprite; pal: SpritePalette }> = {
@@ -498,6 +634,8 @@ export const CREATURE_ART: Record<string, { sprite: Sprite; pal: SpritePalette }
   wolfman: { sprite: WOLFMAN.howl.frames[0], pal: WOLF_PAL },
   mummy: { sprite: MUMMY.idle.frames[0], pal: MUMMY_PAL },
   gill: { sprite: GILL.idle.frames[0], pal: GILL_PAL },
+  invisible: { sprite: INVISIBLE.attack.frames[0], pal: INVISIBLE_PAL },
+  suitcase: { sprite: SUITCASE.frames[1], pal: SUITCASE_PAL },
   bat: { sprite: BAT.frames[0], pal: BAT_PAL },
   hand: { sprite: HAND.frames[0], pal: HAND_PAL },
   frog: { sprite: FROG.frames[0], pal: FROG_PAL },
@@ -646,6 +784,8 @@ MUMMY.unravel = anim(UNRAVEL, 4, false);
 // --- the Gill Creature: coil before leaping, flop on its back at the end ---
 GILL.coil = anim([squat(GILL.idle.frames[0], 22, 3, 'gill_coil')], 1);
 GILL.hit = anim([GILL.gasp.frames[0]], 1);
+INVISIBLE.coil = anim([squat(INVISIBLE.idle.frames[0], 14, 2, 'invisible_coil')], 1);
+INVISIBLE.hit = anim([lean(INVISIBLE.idle.frames[0], 26, 2, 'invisible_hit')], 1);
 GILL.flop = anim([laidDown(GILL.gasp.frames[0], 'gill_flop_0', 1), laidDown(GILL.idle.frames[0], 'gill_flop_1', 1)], 3);
 
 // --- fodder deaths ---

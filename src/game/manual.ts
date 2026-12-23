@@ -3,7 +3,7 @@
  * weakness. A weakness only *works* once the page has been found: the
  * `weaknessMultiplier` helper is the single place that rule lives.
  */
-export type Weakness = 'garlic' | 'fire' | 'silver' | 'water' | 'drain' | 'none';
+export type Weakness = 'garlic' | 'fire' | 'silver' | 'water' | 'drain' | 'flour' | 'none';
 
 export interface ManualPage {
   id: string;
@@ -72,6 +72,17 @@ export const MANUAL_PAGES: ManualPage[] = [
     weaknessText: 'DRAIN THE WATER.',
     hint: 'BRUNO CAN BREAK THE SLUICE GATE.',
     art: 'gill',
+    boss: true,
+  },
+  {
+    id: 'invisible',
+    creature: 'THE INVISIBLE MAN',
+    night: 6,
+    lore: ['ROOM 6, HILL ST', 'HOTEL. NEVER PAYS.', 'NEVER CHECKS OUT.'],
+    weakness: 'flour',
+    weaknessText: 'FLOUR. MO\'S GARLIC',
+    hint: 'COATS HIM. THEN HIT HIM BEFORE HE WASHES.',
+    art: 'invisible',
     boss: true,
   },
   {
@@ -161,6 +172,29 @@ export const MANUAL_PAGES: ManualPage[] = [
     weaknessText: 'BAIT THE LUNGE, THEN',
     hint: 'CROSS. PIP CAN JUMP CLEAN OVER IT.',
     art: 'eel',
+    boss: false,
+  },
+  // the hotel (#80)
+  {
+    id: 'guest',
+    creature: 'INVISIBLE GUESTS',
+    night: null,
+    lore: ['ROOM SERVICE STILL', 'COMES. THE CUPS', 'STILL GO UP.'],
+    weakness: 'none',
+    weaknessText: 'WATCH THE TEACUP.',
+    hint: 'FLOUR SHOWS THEM UP. THEN ANYTHING WORKS.',
+    art: 'guest',
+    boss: false,
+  },
+  {
+    id: 'suitcase',
+    creature: 'SNAPPING SUITCASES',
+    night: null,
+    lore: ['LEFT IN THE LOBBY', 'SINCE 1952.', 'HUNGRY SINCE 1953.'],
+    weakness: 'none',
+    weaknessText: 'HIT THEM MID-HOP.',
+    hint: 'SHUT, THEY LOOK JUST LIKE LUGGAGE.',
+    art: 'suitcase',
     boss: false,
   },
 ];

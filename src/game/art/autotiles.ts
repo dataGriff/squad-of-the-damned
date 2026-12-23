@@ -86,6 +86,13 @@ const FILLS: Record<Theme, Painter> = {
     }
     if (v === 1) p.line(5, 7, 10, 10, 1);
   },
+  hotel: (p, v) => {
+    // dark panelling with a thin seam; one tile in four has a damask diamond
+    p.rect(0, 0, T, T, 1);
+    p.hline(0, 0, T, 2).vline(0, 0, T, 2);
+    if (v === 2) p.stamp(['.2.', '2.2', '.2.'], 6, 6);
+    if (v === 0) p.set(8, 8, 2);
+  },
   hub: (p, v) => {
     // wooden boards
     p.rect(0, 0, T, T, 2);
@@ -161,6 +168,16 @@ const TOPS: Record<Theme, Painter> = {
     if (m & AIR_L) p.set(0, 0, 2);
     if (m & AIR_R) p.set(15, 0, 2);
   },
+  hotel: (p, v, m) => {
+    // carpet with a brass stair rod along the edge and a patterned border
+    p.rect(0, 0, T, 6, 2);
+    p.hline(0, 0, T, 3);
+    p.hline(0, 1, T, 1);
+    for (let x = (v % 2) * 2; x < T; x += 4) p.set(x, 3, 3).set(x + 1, 4, 3);
+    p.hline(0, 6, T, 1);
+    if (m & AIR_L) p.set(0, 0, 1);
+    if (m & AIR_R) p.set(15, 0, 1);
+  },
   hub: (p, _v, m) => {
     p.hline(0, 0, T, 3);
     if (m & AIR_L) p.set(0, 0, 1);
@@ -224,7 +241,7 @@ function pillarTile(theme: Theme, mask: number): PixelArt {
 }
 
 type PlatformStyle = 'wood' | 'stone' | 'metal';
-const PLATFORM_STYLE: Record<Theme, PlatformStyle> = { suburb: 'wood', graveyard: 'stone', mansion: 'wood', sewer: 'metal', drain: 'metal', hub: 'wood' };
+const PLATFORM_STYLE: Record<Theme, PlatformStyle> = { suburb: 'wood', graveyard: 'stone', mansion: 'wood', sewer: 'metal', drain: 'metal', hotel: 'wood', hub: 'wood' };
 
 function platformTile(style: PlatformStyle, mask: number, v: number): PixelArt {
   const p = new PixelArt(T, T);
@@ -332,10 +349,11 @@ const WATER_PAL: Record<Theme, SpritePalette> = {
   mansion: pal('navy', 'blue', 'skyBlue'),
   sewer: pal('bogGreen', 'lime', 'yellow'),
   drain: pal('navy', 'periwinkle', 'iceBlue'),
+  hotel: pal('navy', 'blue', 'skyBlue'),
   hub: pal('navy', 'blue', 'skyBlue'),
 };
 
-const THEMES_LIST: Theme[] = ['suburb', 'graveyard', 'mansion', 'sewer', 'drain', 'hub'];
+const THEMES_LIST: Theme[] = ['suburb', 'graveyard', 'mansion', 'sewer', 'drain', 'hotel', 'hub'];
 
 interface Bank {
   solid: Sprite[][]; // [mask][variant]

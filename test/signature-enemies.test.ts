@@ -126,8 +126,8 @@ describe('signature enemies (#73)', () => {
   });
 
   it('each night has its signature enemy and a page for it in its secret room', () => {
-    const want: Record<string, string> = { night1: 'armour', night2: 'ghost', night3: 'crow', night4: 'mumrat', night5: 'eel' };
-    const chars: Record<string, string> = { armour: 'a', ghost: 'o', crow: 'c', mumrat: 'm', eel: 'e' };
+    const want: Record<string, string> = { night1: 'armour', night2: 'ghost', night3: 'crow', night4: 'mumrat', night5: 'eel', night6: 'guest' };
+    const chars: Record<string, string> = { armour: 'a', ghost: 'o', crow: 'c', mumrat: 'm', eel: 'e', guest: 'u' };
     for (const n of NIGHTS) {
       const type = want[n.id];
       expect(n.source.rows.some((r) => r.includes(chars[type])), `${n.id} has a ${type}`).toBe(true);

@@ -33,7 +33,7 @@ export const NIGHT_PARTS: Record<string, Part[]> = {};
  * `n` becomes the night's field-notes page.
  */
 /** What fills the space around one-screen parts in a taller night: rock indoors, sky outdoors (#72). */
-const FILL: Record<string, string> = { mansion: '#', sewer: '#', drain: '#', graveyard: '.', suburb: '.' };
+const FILL: Record<string, string> = { mansion: '#', sewer: '#', drain: '#', hotel: '#', graveyard: '.', suburb: '.' };
 
 function night(id: string, theme: string, parts: Part[], arena: S.Seg, boss: string, fieldPages: string[], props: Record<string, string | number | boolean> = {}): LevelSource {
   NIGHT_PARTS[id] = parts;
@@ -120,9 +120,20 @@ export const NIGHTS: NightDef[] = [
     requiredKids: ['big', 'little'],
     source: night('night5', 'drain', [P.high(S.START), P.high(P.DR_CURRENT), P.high(S.FLAT_BATS), P.DR_DROP, P.DR_SURGE, P.DR_OUTFLOW, P.SECRET_NOTE], S.ARENA_GILL, 'gill', ['eel'], { water: true }),
   },
+  {
+    id: 'night6',
+    number: 6,
+    short: 'HILL ST',
+    title: 'NIGHT 6: THE HOTEL ON HILL ST',
+    boss: 'invisible',
+    page: 'invisible',
+    song: 'night6',
+    requiredKids: ['garlic', 'big'],
+    source: night('night6', 'hotel', [P.high(S.START), P.high(P.HT_LOBBY), P.high(P.HT_CORRIDOR), P.HT_STAIRWELL, P.HT_CHUTE, P.HT_SERVICE, P.SECRET_NOTES], S.ARENA_INVISIBLE, 'invisible', ['guest', 'suitcase']),
+  },
 ];
 
-/** The finale (#28): a single graveyard screen around the portal, four seals, 90 seconds. */
+/** The finale (#28): a single graveyard screen around the portal, five seals (one per kid, and the Invisible Man's), 90 seconds. */
 export const FINALE: LevelSource = {
   id: 'finale',
   theme: 'graveyard',
@@ -148,6 +159,8 @@ export const FINALE: LevelSource = {
     { type: 'seal', tx: 38, ty: 13, props: { need: 'bomb' } },
     { type: 'seal', tx: 46, ty: 13, props: { need: 'vent' } },
     { type: 'seal', tx: 5, ty: 13, props: { need: 'crate' } },
+    // the Invisible Man's seal (#80): floured, then shot
+    { type: 'seal', tx: 17, ty: 13, props: { need: 'unseen' } },
   ],
   props: { finale: true, timer: 90 },
 };

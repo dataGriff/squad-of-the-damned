@@ -82,6 +82,18 @@ export const SONGS: Record<string, Song> = {
       { pulse1: 'D#4 == F4 == G#4 == G4 F4 D#4 == C4 == D#4 == == ==', pulse2: 'D#3 -- -- D#3 -- -- D#3 -- C3 -- -- C3 -- -- C3 --', tri: 'D#2 == == == == == == == C2 == == == == == == ==', noise: 'N1 -- N7 -- N1 -- N7 -- N1 -- N7 -- N1 -- N7 N7' },
     ],
   },
+  night6: {
+    // the hotel (#80): a tiptoeing lounge walk, brushed hats, a walking bass with nobody walking it
+    name: 'night6',
+    bpm: 108,
+    duty: { pulse1: 0.125, pulse2: 0.25 },
+    order: [0, 1, 0, 2],
+    patterns: [
+      { pulse1: 'D4 -- -- F4 -- -- A4 -- G#4 -- A4 -- -- -- -- --', pulse2: '-- -- D3 -- -- -- F3 -- -- -- E3 -- -- -- C#3 --', tri: 'D2 == F2 == A2 == C3 == B1 == D2 == F2 == G#2 ==', noise: 'N7 -- N7 N7 N1 -- N7 -- N7 -- N7 N7 N1 -- N7 --' },
+      { pulse1: 'C5 -- -- A4 -- -- F4 -- E4 -- F4 -- -- -- -- --', pulse2: '-- -- A3 -- -- -- F3 -- -- -- C#3 -- -- -- E3 --', tri: 'A1 == C#2 == E2 == G2 == D2 == F2 == A2 == C3 ==', noise: 'N7 -- N7 N7 N1 -- N7 -- N7 -- N7 N7 N1 -- N7 --' },
+      { pulse1: 'A#4 -- A4 -- G4 -- F4 -- E4 == == == C#4 == == ==', pulse2: 'G3 -- -- -- D3 -- -- -- A2 -- -- -- E3 -- -- --', tri: 'G1 == A#1 == D2 == G2 == A1 == C#2 == E2 == A2 ==', noise: 'N7 -- N7 N7 N1 -- N7 -- N1 -- N7 -- N1 N1 N7 N7' },
+    ],
+  },
   boss: {
     name: 'boss',
     bpm: 150,

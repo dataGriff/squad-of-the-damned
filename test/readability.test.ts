@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACKDROP_MAX, READABLE_SHARE, dominantColours, lumContrast, readableResults, sceneryResults, spriteResults, textResults, appearances } from '../src/game/design/readability';
+import { BACKDROP_MAX, READABLE_SHARE, dominantColours, lumContrast, readableResults, sceneryResults, spriteResults, textResults, appearances, NIGHT_THEMES } from '../src/game/design/readability';
 import { MASTER_PALETTE } from '../src/game/palette';
 
 describe('readability (#64)', () => {
@@ -21,7 +21,8 @@ describe('readability (#64)', () => {
   it('knows where gameplay art appears', () => {
     const where = appearances();
     expect([...where.get('boss:vampire')!]).toEqual(['mansion']);
-    expect(where.get('kid:sling')!.size).toBe(5);
+    expect(where.get('kid:sling')!.size).toBe(NIGHT_THEMES.length);
+    expect([...where.get('boss:invisible')!]).toEqual(['hotel']);
     expect(where.get('enemy:hand')!.has('graveyard')).toBe(true);
   });
 

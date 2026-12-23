@@ -184,6 +184,37 @@ const TROLLEY = (() => {
   return done(p, 'trolley');
 })();
 
+/* ---------- hotel (#80) ---------- */
+const LUGGAGE = (() => {
+  const p = P(16, 14);
+  p.rect(1, 6, 14, 8, 2).hline(1, 6, 14, 3).vline(1, 6, 8, 1).vline(14, 6, 8, 1).hline(1, 13, 14, 1);
+  p.rect(4, 1, 8, 5, 2).hline(4, 1, 8, 3).hline(4, 5, 8, 1);
+  p.rect(6, 0, 4, 1, 1).vline(8, 6, 7, 1);
+  return done(p, 'luggage');
+})();
+const ASHTRAY = (() => {
+  const p = P(8, 16);
+  p.ellipse(4, 2, 4, 2, 2).hline(0, 2, 8, 3);
+  p.vline(3, 4, 10, 1).vline(4, 4, 10, 2);
+  p.rect(1, 14, 6, 2, 1);
+  return done(p, 'ashtray');
+})();
+const BELLCART = (() => {
+  const p = P(16, 16);
+  p.rect(1, 12, 14, 2, 2).hline(1, 12, 14, 3);
+  p.vline(1, 0, 12, 1).vline(14, 0, 12, 1);
+  p.limb(1, 0, 14, 0, 1, 3);
+  p.rect(3, 6, 6, 6, 2).rect(9, 8, 4, 4, 2).hline(3, 6, 6, 3);
+  p.circle(3, 15, 1, 1).circle(12, 15, 1, 1);
+  return done(p, 'bellcart');
+})();
+const BELL = (() => {
+  const p = P(10, 8);
+  p.ellipse(5, 4, 4, 3, 2).hline(0, 6, 10, 1).hline(1, 7, 8, 1);
+  p.set(5, 0, 1).set(3, 3, 3);
+  return done(p, 'bell');
+})();
+
 export const PROPS: Record<Theme, Prop[]> = {
   suburb: [
     { sprite: MAILBOX, pal: pal('black', 'red', 'lightGrey') },
@@ -214,6 +245,12 @@ export const PROPS: Record<Theme, Prop[]> = {
     { sprite: TYRE, pal: pal('black', 'darkGrey', 'grey') },
     { sprite: CONE, pal: pal('black', 'orange', 'white') },
     { sprite: TROLLEY, pal: pal('black', 'grey', 'lightGrey') },
+  ],
+  hotel: [
+    { sprite: LUGGAGE, pal: pal('darkBrown', 'tan', 'cream') },
+    { sprite: ASHTRAY, pal: pal('black', 'rust', 'lightGrey') },
+    { sprite: BELLCART, pal: pal('black', 'crimson', 'amber') },
+    { sprite: BELL, pal: pal('black', 'amber', 'white') },
   ],
   hub: [],
 };
@@ -332,6 +369,10 @@ export const FOREGROUND: Record<Theme, BackLayer[]> = {
   drain: [
     { frames: [grateBars('fg_dr_grate')], pal: pal('black', 'drainBlue', 'drainBlue'), y: 17, factor: 1.3, every: 512 },
     { frames: [reeds('fg_dr_debris', 11)], pal: pal('black', 'drainBlue', 'drainBlue'), y: 222, factor: 1.3 },
+  ],
+  hotel: [
+    { frames: [valance('fg_ht_valance')], pal: pal('black', 'bogGreen', 'rust'), y: 17, factor: 1.15 },
+    { frames: [balusters('fg_ht_rail')], pal: pal('black', 'darkBrown', 'rust'), y: 214, factor: 1.35, every: 768, offset: 200 },
   ],
   hub: [],
 };

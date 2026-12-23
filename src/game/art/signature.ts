@@ -198,6 +198,32 @@ export const EEL_EYES = (() => {
 })();
 export const EEL_DEAD = flipV(EEL_RISE[3], 'eel_dead');
 
+/* ---------- Hotel: the invisible guest (#80) ---------- */
+
+/** Only drawn floured: a dressing gown and slippers in flour. */
+export const GUEST_PAL = pal('darkGrey', 'lightGrey', 'white');
+function guest(frame: number): Sprite {
+  const p = new PixelArt(14, 22);
+  const s = frame ? 1 : -1;
+  p.ellipse(7, 4, 3.5, 3.5, 2); // head
+  p.rect(3, 8, 8, 10, 2).tri(1, 18, 3, 8, 3, 18, 2).tri(11, 8, 13, 18, 11, 18, 2); // gown
+  p.rect(4 + s, 18, 2, 3, 2).rect(8 - s, 18, 2, 3, 2); // legs
+  p.rect(3 + s, 21, 4, 1, 2).rect(7 - s, 21, 4, 1, 2); // slippers
+  p.limb(4, 9, 1, 14, 1, 2); // the arm that holds the cup
+  rim(p, 2, 1);
+  p.hline(3, 13, 8, 3).vline(7, 9, 4, 1); // belt and the gown's fold
+  p.set(5, 4, 1).set(8, 4, 1); // two flour-dark eye hollows
+  return sp(p, `guest_${frame}`);
+}
+export const GUEST = { walk: anim([guest(0), guest(1)], 5) };
+export const GUEST_GONE = (() => {
+  // flour settling in a heap where it stood
+  const p = new PixelArt(14, 22);
+  p.ellipse(7, 20, 6, 2, 2).set(3, 17, 3).set(10, 16, 3).set(7, 14, 3);
+  rim(p, 2, 1);
+  return sp(p, 'guest_gone');
+})();
+
 /** Single frames for the registry, the manual and the style guide. */
 export const SIGNATURE_ART = {
   armour: { sprite: ARMOUR.march.frames[1], pal: ARMOUR_PAL },
@@ -205,4 +231,5 @@ export const SIGNATURE_ART = {
   crow: { sprite: CROW.perch.frames[0], pal: CROW_PAL },
   mumrat: { sprite: MUMRAT.run.frames[0], pal: MUMRAT_PAL },
   eel: { sprite: EEL_STRIKE, pal: EEL_PAL },
+  guest: { sprite: GUEST.walk.frames[0], pal: GUEST_PAL },
 };

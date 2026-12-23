@@ -14,6 +14,7 @@ with these docs; `test/levels.test.ts` checks the map actually enforces it.
 | [3 — Full Moon over Maple Drive](night3.md) | suburb | The Wolfman | Casey (silver), Pip (vent), Bruno (crate) |
 | [4 — Under the Museum](night4.md) | sewer | The Mummy | Casey (valves), Bruno (cracked wall), Pip (vent) |
 | [5 — The Storm Drain](night5.md) | storm drain | The Gill Creature | Bruno (sluice, cracked wall), Pip (vent) |
+| [6 — The Hotel on Hill St](night6.md) | hotel | The Invisible Man | Mo (flour), Bruno (service door) |
 | [Midnight — The Portal](finale.md) | graveyard | — | all four |
 
 ## Shared rules

@@ -195,7 +195,8 @@ export class HubScene implements Scene {
   }
   private refreshNights(): void {
     const cleared = this.game.save.data.nightsCleared;
-    const allClear = NIGHTS.every((n) => cleared.includes(n.number));
+    // a save that already beat the game before Night 6 existed (#80) keeps the portal open
+    const allClear = NIGHTS.every((n) => cleared.includes(n.number)) || this.game.save.data.gameComplete;
     this.nightMenu.setItems([
       // each night's best rank (#75); a night cleared before ranks existed shows a star
       ...NIGHTS.map((n) => ({ label: `NIGHT ${n.number}  ${n.short}`, value: this.game.save.data.results[n.id]?.rank ?? (cleared.includes(n.number) ? '*' : '') })),
@@ -263,7 +264,7 @@ export class HubScene implements Scene {
       panel(r, box);
       this.menu.draw(r, SCREEN_W / 2, box.y + 8, { align: 'center' });
     } else if (this.mode === 'nights') {
-      const box = { x: SAFE.x, y: 100, w: SAFE.w, h: 112 };
+      const box = { x: SAFE.x, y: 84, w: SAFE.w, h: 132 };
       const inner = panel(r, box);
       this.nightMenu.draw(r, inner.x, inner.y, { valueX: inner.w - 8 });
       // the highlighted night's cards (#75) and keepsakes (#74): reasons to go back
@@ -625,6 +626,7 @@ export class WinScene implements Scene {
     'MR GREY DELIVERS BY DAY.',
     'THE MUMMY IS BACK ON DISPLAY.',
     'THE DRAIN IS JUST A DRAIN.',
+    'THE INVISIBLE MAN CHECKED OUT.',
     '',
     'THANKS FOR PLAYING',
     'SQUAD OF THE DAMNED',

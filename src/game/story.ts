@@ -9,7 +9,7 @@ import type { SpritePalette } from './palette';
 import { rotated } from './palette';
 import { drawBackdrop } from './backdrop';
 import type { Theme } from './art/tiles';
-import { BAT, BAT_PAL, GIANT, GIANT_PAL, MUMMY, MUMMY_PAL, VAMPIRE, VAMPIRE_PAL, WOLFMAN, WOLF_PAL } from './art/monsters';
+import { BAT, BAT_PAL, FOOTPRINT, FOOTPRINT_PAL, GIANT, GIANT_PAL, INVISIBLE, INVISIBLE_PAL, MUMMY, MUMMY_PAL, TEACUP, TEACUP_PAL, VAMPIRE, VAMPIRE_PAL, WOLFMAN, WOLF_PAL } from './art/monsters';
 import { PORTAL, PORTAL_PAL } from './art/items';
 import { KID_PORTRAITS, KID_SHEETS } from './art/kids';
 import { KIDS, KID_ORDER } from './squad';
@@ -267,7 +267,49 @@ export const CHAPTERS: Record<string, Chapter> = {
     id: 'after-night5',
     panels: [
       {
-        text: 'THE DRAIN GOES QUIET. BUT EVERY TRAIL LEADS BACK TO ONE PLACE: THE GRAVEYARD.',
+        text: 'THE DRAIN GOES QUIET. A TRAIL OF WET FOOTPRINTS LEADS UP HILL ST. NOBODY IS IN THEM.',
+        art: (r, t) => {
+          scene('suburb', 90)(r, t);
+          ground(r);
+          // the prints appear one by one, walking away up the hill
+          const n = Math.min(9, Math.floor(t * 3));
+          for (let i = 0; i < n; i++) r.sprite(FOOTPRINT, FOOTPRINT_PAL, BOX.x + 30 + i * 20, BOX.y + BOX.h - 13 - (i % 2) - Math.floor(i * 1.5));
+        },
+      },
+    ],
+  },
+  'before-night6': {
+    id: 'before-night6',
+    panels: [
+      {
+        text: 'THE HOTEL ON HILL ST. ROOM 6 HAS ORDERED ROOM SERVICE EVERY NIGHT SINCE 1952.',
+        art: (r, t) => {
+          scene('hotel', 70, 300)(r, t);
+          ground(r, 'crimson');
+          // a teacup crossing the lobby at hand height, carried by nobody
+          const x = BOX.x + ((t * 24) % (BOX.w + 20)) - 10;
+          big(r, TEACUP, TEACUP_PAL, x, BOX.y + BOX.h - 46 + Math.round(Math.sin(t * 8)), 2);
+          for (let i = 0; i < 6; i++) {
+            const fx = x - 10 - i * 14;
+            if (fx > BOX.x) r.sprite(FOOTPRINT, FOOTPRINT_PAL, fx, BOX.y + BOX.h - 13 - (i % 2));
+          }
+        },
+      },
+    ],
+  },
+  'after-night6': {
+    id: 'after-night6',
+    panels: [
+      {
+        text: 'THE INVISIBLE MAN CHECKS OUT. HE LEFT HIS COAT, HIS HAT AND A VERY LARGE BILL.',
+        art: (r, t) => {
+          scene('hotel', 70, 300)(r, t);
+          ground(r, 'crimson');
+          big(r, INVISIBLE.collapse.frames[2], INVISIBLE_PAL, 96, BOX.y + BOX.h - 10 - 64, 2);
+        },
+      },
+      {
+        text: 'BUT EVERY TRAIL LEADS BACK TO ONE PLACE: THE GRAVEYARD.',
         art: (r, t) => {
           scene('graveyard', 70)(r, t);
           r.sprite(PORTAL.frames[Math.floor(t * 6) % 2], rotated(PORTAL_PAL, Math.floor(t * 8)), 112, BOX.y + BOX.h - 52);
@@ -313,7 +355,7 @@ export const CHAPTERS: Record<string, Chapter> = {
         },
       },
       {
-        text: 'ELM ST. THE GRAVEYARD. MAPLE DRIVE. THE MUSEUM. THE DRAIN. ALL QUIET.',
+        text: 'ELM ST. THE GRAVEYARD. MAPLE DRIVE. THE MUSEUM. THE DRAIN. THE HOTEL. ALL QUIET.',
         art: (r, t) => {
           scene('suburb', 90)(r, t);
           KID_ORDER.forEach((id, i) => {
@@ -335,7 +377,7 @@ export const CHAPTERS: Record<string, Chapter> = {
 };
 
 /** The order chapters happen in, for "story so far". */
-export const CHAPTER_ORDER = ['intro', 'after-night1', 'before-night2', 'after-night2', 'before-night3', 'after-night3', 'before-night4', 'after-night4', 'before-night5', 'after-night5', 'finale', 'ending'];
+export const CHAPTER_ORDER = ['intro', 'after-night1', 'before-night2', 'after-night2', 'before-night3', 'after-night3', 'before-night4', 'after-night4', 'before-night5', 'after-night5', 'before-night6', 'after-night6', 'finale', 'ending'];
 
 /** Chapter shown before a night (null = the finale). */
 export function beforeChapter(night: number | null): string | null {

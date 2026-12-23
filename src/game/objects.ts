@@ -1,5 +1,7 @@
 /** Level objects: pickups, checkpoints, crates, doors, boss-arena props, finale seals. */
 import { Card } from './cards';
+import { Fountain } from './hotel';
+import { TEACUP, TEACUP_PAL } from './art/monsters';
 import { applyGravity, makeBody, overlaps, stepBody, type Body } from '../engine/physics';
 import type { Renderer } from '../engine/render';
 import { Animator } from '../engine/sprites';
@@ -358,8 +360,10 @@ export class Sluice implements Entity {
  *  bomb   – stun cloud touches it
  *  crate  – a crate pushed onto it
  *  vent   – Pip reaches it (it sits behind a vent)
+ *  unseen – the Invisible Man's (#80): you can't see it until Mo's flour
+ *           coats it, then a shot lights it. A teacup hangs over the spot.
  */
-export type SealKind = 'shot' | 'bomb' | 'crate' | 'vent';
+export type SealKind = 'shot' | 'bomb' | 'crate' | 'vent' | 'unseen';
 export class Seal extends Static {
   kind = 'seal';
   hostile = true;
@@ -367,8 +371,23 @@ export class Seal extends Static {
   constructor(x: number, y: number, public need: SealKind) {
     super(x + 2, y + 2, 12, 12);
   }
+  /** Seconds the unseen seal stays floured. */
+  floured = 0;
+  private t = 0;
   hit(world: World, kind: string): boolean {
     if (this.done) return false;
+    if (this.need === 'unseen') {
+      if (kind === 'garlic') {
+        this.floured = 6;
+        world.particles.burst(this.x + 6, this.y + 6, 'white', 8, 40);
+        return true;
+      }
+      if (this.floured > 0 && (kind === 'pebble' || kind === 'silver')) {
+        this.complete(world);
+        return true;
+      }
+      return false;
+    }
     if ((this.need === 'shot' && (kind === 'pebble' || kind === 'silver')) || (this.need === 'bomb' && kind === 'garlic')) {
       this.complete(world);
       return true;
@@ -383,13 +402,20 @@ export class Seal extends Static {
     const seals = world.all<Seal>('seal');
     world.events.onSeal(seals.filter((s) => s.done).length, seals.length);
   }
-  update(world: World): void {
+  update(world: World, dt: number): void {
+    this.t += dt;
+    if (this.floured > 0) this.floured -= dt;
     if (this.done) return;
     if (this.need === 'crate') {
       for (const c of world.all<Crate>('crate')) if (overlaps(this, c) && c.body.onGround) this.complete(world);
     } else if (this.need === 'vent' && this.touching(world)) this.complete(world);
   }
   draw(r: Renderer, cx: number, cy: number): void {
+    if (this.need === 'unseen' && !this.done && this.floured <= 0) {
+      // nothing there but a teacup hanging in the air over it
+      r.sprite(TEACUP, TEACUP_PAL, this.x + 3 - cx, this.y - 10 - cy + Math.round(Math.sin(this.t * 3) * 2));
+      return;
+    }
     r.sprite(this.done ? A.SEAL_ON : A.SEAL_OFF, A.SEAL_PAL, this.x - 2 - cx, this.y - 2 - cy);
   }
 }
@@ -503,6 +529,8 @@ export function spawnObject(o: MapObject, nightPage: string): Entity | null {
       return new Keepsake(o.x, o.y + o.h - 16, String(o.props.id ?? 'keepsake'));
     case 'shaft':
       return null; // only a marker for hints
+    case 'fountain':
+      return new Fountain(o.x, o.y + o.h - 32);
     default:
       return spawnSetPiece(o);
   }

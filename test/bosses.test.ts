@@ -8,7 +8,7 @@ import type { Sluice } from '../src/game/objects';
 import * as S from '../src/game/levels/segments';
 import type { World } from '../src/game/world';
 
-const ARENAS: Record<string, string[]> = { vampire: S.ARENA_VAMPIRE, giant: S.ARENA_GIANT, wolfman: S.ARENA_WOLF, mummy: S.ARENA_MUMMY, gill: S.ARENA_GILL };
+const ARENAS: Record<string, string[]> = { vampire: S.ARENA_VAMPIRE, giant: S.ARENA_GIANT, wolfman: S.ARENA_WOLF, mummy: S.ARENA_MUMMY, gill: S.ARENA_GILL, invisible: S.ARENA_INVISIBLE };
 
 /** A world holding one arena, the boss spawned at its B, its page found, and the intro skipped. */
 function arena<T extends Boss>(id: string) {
