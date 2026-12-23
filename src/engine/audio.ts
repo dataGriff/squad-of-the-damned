@@ -281,7 +281,11 @@ export class AudioEngine {
     return w;
   }
 
+  /** Called for every sound effect requested, even when muted or locked (sound captions, #78). */
+  onPlay: ((name: string) => void) | null = null;
+
   play(name: keyof typeof SFX | string): void {
+    this.onPlay?.(name);
     const def = SFX[name as keyof typeof SFX];
     if (!def || !this.ctx || !this.sfxGain || this.muted) return;
     const t = this.ctx.currentTime;

@@ -13,7 +13,9 @@ import { LEVEL_JSON } from '../levels';
 import type { NightDef } from '../levels/nights';
 import { World, type Entity } from '../world';
 import { Player } from '../player';
-import { Squad, type KidId } from '../squad';
+import { KIDS, KID_ORDER, Squad, type KidId } from '../squad';
+import { KID_PORTRAITS, PORTRAIT_DIM_PAL } from '../art/kids';
+import { SILHOUETTE_PAL } from '../art/common';
 import { spawnObject, Sluice, Portal, Seal, Lamp, Exit } from '../objects';
 import { spawnEnemy, Bat } from '../enemies/fodder';
 import { spawnBoss } from '../bosses';
@@ -32,6 +34,7 @@ import { CHAPTERS, afterChapter } from '../story';
 import { write } from '../design/type';
 import { SAFE } from '../design/layout';
 import { panel } from '../ui/panel';
+import { captions } from '../captions';
 
 export interface NightOpts {
   demo?: boolean;
@@ -49,7 +52,12 @@ interface ArenaDef {
   cleared: boolean;
 }
 
+/** Hold swap this long to open the kid picker (#78). */
+const PICKER_HOLD = 0.3;
+
 export class NightScene implements Scene {
+  /** Assist game speed slows nights (#78). */
+  slowable = true;
   private map!: TileMap;
   private world!: World;
   private player!: Player;
@@ -59,6 +67,10 @@ export class NightScene implements Scene {
   private arenas: ArenaDef[] = [];
   private boss: Boss | null = null;
   private lives = 3;
+  /** Seconds the swap button has been held (#78). */
+  private swapHeld = 0;
+  /** The swap picker's highlighted kid (index in KID_ORDER), or null when closed. */
+  private picker: number | null = null;
   private checkpoint = -1;
   private state: 'intro' | 'play' | 'dying' | 'cleared' | 'midnight' = 'intro';
   private stateT = 0;
@@ -89,6 +101,7 @@ export class NightScene implements Scene {
     const save = this.game.save.data;
     const kids = save.kidsUnlocked as KidId[];
     this.squad = new Squad(kids, Math.max(save.silver, 3), this.squad?.active);
+    if (save.options.assist.extraHearts) this.squad.maxHp = this.squad.hp = this.squad.maxHp + 2;
     this.particles = new Particles();
     this.particles.reduced = save.options.reducedFlash;
     this.camera = new Camera();
@@ -122,7 +135,7 @@ export class NightScene implements Scene {
     // the Gill arena's water surface (row 10); only the boss and the drain care
     if (this.map.props.water) this.world.waterLevel = (this.map.height - 5) * TILE;
     this.camera.snapTo(this.player.centerX, this.player.centerY, 1);
-    this.timer = this.map.props.timer ? Number(this.map.props.timer) : null;
+    this.timer = this.finaleSeconds();
     this.state = 'intro';
     this.stateT = 0;
     this.drainT = -1;
@@ -252,8 +265,8 @@ export class NightScene implements Scene {
             this.game.pop(); // attract mode never shows the game-over menu
             return;
           }
-          if (this.lives > 0) {
-            this.lives--;
+          if (this.lives > 0 || this.game.save.data.options.assist.infiniteLives) {
+            if (!this.game.save.data.options.assist.infiniteLives) this.lives--;
             this.load();
           } else {
             this.game.push(new GameOverScene(this.game, () => {
@@ -282,12 +295,24 @@ export class NightScene implements Scene {
         return;
       case 'midnight':
         if (this.stateT > 2.5) {
-          this.timer = Number(this.map.props.timer);
+          this.timer = this.finaleSeconds();
           this.load();
           this.state = 'play';
         }
         return;
     }
+    // swap picker (#78): tapping swap cycles kids (player.ts); holding it opens a picker
+    if (this.picker !== null) {
+      this.updatePicker();
+      return;
+    }
+    if (input.isDown('swap') && !this.opts.demo) {
+      this.swapHeld += dt;
+      if (this.swapHeld >= PICKER_HOLD) {
+        this.picker = Math.max(0, KID_ORDER.indexOf(this.squad.active));
+        audio.play('menu');
+      }
+    } else this.swapHeld = 0;
     if (input.pressed('pause') && !this.opts.demo) {
       audio.play('menu');
       this.game.push(new PauseScene(this.game, () => this.quitToHub()));
@@ -298,6 +323,7 @@ export class NightScene implements Scene {
       if (!a.started && a.boss !== 'none' && this.player.centerX > a.x + 24 && this.player.centerX < a.x + a.w && this.player.centerY > a.y && this.player.centerY < a.y + a.h) {
         a.started = true;
         this.boss = spawnBoss(a.boss, a.bossX, a.bossY);
+        if (this.game.save.data.options.assist.halfBossHits) this.boss?.scaleHp(0.5);
         if (this.boss) {
           this.boss.arenaX = a.x;
           this.boss.arenaW = a.w;
@@ -319,7 +345,10 @@ export class NightScene implements Scene {
         audio.play('die');
         return;
       }
-      if (this.timer < 10 && Math.floor(this.timer) !== Math.floor(this.timer + dt)) audio.play('tick');
+      if (this.timer < 10 && Math.floor(this.timer) !== Math.floor(this.timer + dt)) {
+        audio.play('tick');
+        captions.show('THE CLOCK TICKS');
+      }
     }
     // finale: portal breathes out bats
     const portal = this.world.find<Portal>('portal');
@@ -405,8 +434,9 @@ export class NightScene implements Scene {
     if (this.heatmap) this.drawHeatmap(r, cam.x, cam.y);
     // hit / swap flash
     if (this.world.flash > 0) r.dither(0, 0, SCREEN_W, SCREEN_H, this.world.flashColour, this.world.flash & 1);
-    drawHud(r, { squad: this.squad, lives: this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, prompts: this.game.prompts });
+    drawHud(r, { squad: this.squad, lives: this.game.save.data.options.assist.infiniteLives ? null : this.lives, timer: this.timer, pagePopup: this.pagePopup, popupT: this.popupT, prompts: this.game.prompts });
     if (this.boss) this.boss.drawHud(r);
+    if (this.picker !== null) this.drawPicker(r);
     const cx = SCREEN_W / 2;
     if (this.opts.demo) write(r, 'label', 'DEMO - PRESS ANY KEY', cx, SAFE.y + SAFE.h - 8, { align: 'center', colour: Math.floor(this.world.time * 2) % 2 ? 'text' : 'textDim' });
     switch (this.state) {
@@ -451,6 +481,55 @@ export class NightScene implements Scene {
     }
     r.ctx.globalAlpha = 1;
     r.text(`DEATHS: ${deaths.length}`, 4, 20, 'danger');
+  }
+
+  /** Swap picker: left/right choose, releasing swap picks; START closes it unchanged. */
+  private updatePicker(): void {
+    const input = this.game.input;
+    const kids = KID_ORDER.filter((k) => this.squad.unlocked.includes(k));
+    const at = kids.indexOf(KID_ORDER[this.picker!]);
+    const dx = (input.pressed('right') ? 1 : 0) - (input.pressed('left') ? 1 : 0);
+    if (dx) {
+      this.picker = KID_ORDER.indexOf(kids[(at + dx + kids.length) % kids.length]);
+      audio.play('menu');
+    }
+    if (input.pressed('pause')) {
+      this.picker = null;
+      this.swapHeld = 0;
+      return;
+    }
+    if (!input.isDown('swap')) {
+      const id = KID_ORDER[this.picker!];
+      this.picker = null;
+      this.swapHeld = 0;
+      if (id !== this.squad.active && !this.player.swapToKid(this.world, id)) audio.play('tick');
+    }
+  }
+
+  private drawPicker(r: Renderer): void {
+    const cell = 44;
+    const box = { x: (SCREEN_W - cell * 4 - 16) / 2, y: 80, w: cell * 4 + 16, h: 68 };
+    const inner = panel(r, box);
+    write(r, 'heading', 'PICK A KID', SCREEN_W / 2, inner.y, { align: 'center' });
+    KID_ORDER.forEach((id, i) => {
+      const x = inner.x + i * cell + (cell - 28) / 2;
+      const y = inner.y + 14;
+      const unlocked = this.squad.unlocked.includes(id);
+      const fits = unlocked && this.player.fits(this.world, KIDS[id]);
+      const sel = i === this.picker;
+      r.rect(x, y, 28, 26, 'panel');
+      r.box(x, y, 28, 26, 'panel', sel ? 'accent' : 'shade', sel ? 'accentShade' : 'edge');
+      const s = KID_PORTRAITS[id];
+      r.spriteScaled(s, !unlocked ? SILHOUETTE_PAL : fits ? KIDS[id].palette : PORTRAIT_DIM_PAL, x + 14 - s.w, y + 25 - s.h * 2, 2);
+      write(r, 'body', KIDS[id].name, x + 14, y + 29, { align: 'center', colour: sel ? 'text' : fits ? 'textSoft' : 'textFaint' });
+    });
+  }
+
+  /** The finale's countdown (#28), as long as the assist option says, or none (#78). */
+  private finaleSeconds(): number | null {
+    if (!this.map.props.timer) return null;
+    const t = this.game.save.data.options.assist.finaleTimer;
+    return t > 0 ? t : null;
   }
 
   /** Exposed for the smoke test. */

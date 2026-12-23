@@ -32,9 +32,36 @@ function bevel(r: Renderer, x: number, y: number, w: number, h: number, light: C
   r.rect(x + w - 1, y, 1, h, dark);
 }
 
+export interface HudLayout {
+  hearts: number[];
+  silverIcon: number;
+  silverText: number;
+  lifeIcon: number | null;
+  lifeText: number | null;
+  /** Where the left group ends: the right-hand clock or prompt must start after it. */
+  end: number;
+}
+
+/**
+ * Left-to-right positions for the hearts, silver and lives. Six hearts sit
+ * 8px apart; the eight of assist's extra hearts (#78) pack to 7px so the row
+ * still clears the ability prompt on the right.
+ */
+export function hudLayout(maxHp: number, showLives: boolean): HudLayout {
+  const compact = maxHp > 6;
+  const step = compact ? 7 : 8;
+  const hearts = Array.from({ length: maxHp }, (_, i) => 88 + i * step);
+  const silverIcon = hearts[maxHp - 1] + 7 + (compact ? 2 : 3);
+  const silverText = silverIcon + 10;
+  const lifeIcon = showLives ? silverText + (compact ? 19 : 20) : null;
+  const lifeText = lifeIcon === null ? null : lifeIcon + 9;
+  return { hearts, silverIcon, silverText, lifeIcon, lifeText, end: lifeText === null ? silverText + 16 : lifeText + 8 };
+}
+
 export interface HudState {
   squad: Squad;
-  lives: number;
+  /** Lives left, or null when assist gives infinite lives (#78). */
+  lives: number | null;
   /** Seconds into the finale, or null on a normal night. */
   timer: number | null;
   pagePopup: string | null;
@@ -63,17 +90,19 @@ export function drawHud(r: Renderer, h: HudState): void {
     r.sprite(s, !unlocked ? SILHOUETTE_PAL : active ? KIDS[id].palette : PORTRAIT_DIM_PAL, x + 9 - Math.floor(s.w / 2), Y + 2);
     r.ctx.restore();
   });
-  // shared hearts
+  // shared hearts, silver ammo and lives
   const row = Y + 4;
+  const at = hudLayout(squad.maxHp, h.lives !== null);
   for (let i = 0; i < squad.maxHp; i++) {
     const full = i < squad.hp;
-    r.sprite(full ? HEART_FULL : HEART_EMPTY, full ? HEART_PAL : HEART_EMPTY_PAL, 88 + i * 8, row);
+    r.sprite(full ? HEART_FULL : HEART_EMPTY, full ? HEART_PAL : HEART_EMPTY_PAL, at.hearts[i], row);
   }
-  // silver ammo and lives
-  r.sprite(SILVER.frames[0], SILVER_PAL, 138, row);
-  write(r, 'display', `${squad.silver}`.padStart(2, '0'), 148, row - 1);
-  r.sprite(LIFE, LIFE_PAL, 168, row);
-  write(r, 'display', `${Math.max(0, h.lives)}`, 177, row - 1);
+  r.sprite(SILVER.frames[0], SILVER_PAL, at.silverIcon, row);
+  write(r, 'display', `${squad.silver}`.padStart(2, '0'), at.silverText, row - 1);
+  if (h.lives !== null && at.lifeIcon !== null && at.lifeText !== null) {
+    r.sprite(LIFE, LIFE_PAL, at.lifeIcon, row);
+    write(r, 'display', `${Math.max(0, h.lives)}`, at.lifeText, row - 1);
+  }
   // the midnight clock, or the button for the active kid's ability
   if (h.timer !== null) {
     const m = Math.floor(h.timer / 60);

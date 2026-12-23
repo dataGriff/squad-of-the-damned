@@ -182,6 +182,11 @@ export abstract class Boss implements Damageable {
     else if (this.machine.telegraphing) r.marker('!', x + this.sw / 2 - 4, y - 10, 'accent');
   }
 
+  /** Assist (#78): scale the hits needed (at least one), keeping the phase thresholds. */
+  scaleHp(f: number): void {
+    this.machine.maxHp = this.machine.hp = Math.max(1, Math.ceil(this.machine.maxHp * f));
+  }
+
   /** Boss HP bar under the HUD: a skull, a framed bar, gold while vulnerable (#58). */
   drawHud(r: Renderer): void {
     if (this.introTime > 0) {

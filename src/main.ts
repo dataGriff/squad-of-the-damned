@@ -12,6 +12,7 @@ import { TitleScene } from './game/scenes/ui';
 import { NightScene } from './game/scenes/night';
 import { NIGHTS } from './game/levels/nights';
 import './style.css';
+import { captions } from './game/captions';
 
 // ?capture: deterministic frames for the visual tests (#66), no real-time loop
 const capture = new URLSearchParams(location.search).has('capture');
@@ -26,6 +27,10 @@ const gamepad = new GamepadSource(input.addSource(), bindings, input);
 const touch = new TouchSource(input.addSource(), root, input);
 const game = new Game(renderer, input, save, keyboard, touch, bindings);
 game.applyOptions();
+// sound captions (#78): every sound effect passes through here, even when muted
+audio.onPlay = (name) => {
+  if (game.save.data.options.assist.captions) captions.sound(name);
+};
 game.push(new TitleScene(game));
 
 // Audio needs a gesture; also resume when the tab comes back.
@@ -66,6 +71,8 @@ const loop = new FixedLoop({
     game.update(1 / 60);
   },
   render: (alpha) => {
+    // assist game speed (#78) applies to the next frame's sim time
+    loop.timeScale = game.timeScale;
     game.draw(alpha);
     // real time since the last frame, so fades and CRT shimmer run at the same speed on any refresh rate
     const now = performance.now();

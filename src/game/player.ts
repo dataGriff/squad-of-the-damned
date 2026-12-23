@@ -70,6 +70,26 @@ export class Player implements IPlayer {
     this.crouching = false;
   }
 
+  /** Would this kid fit where the player stands, upright or crouched? Changes nothing (the swap picker, #78). */
+  fits(world: World, kid: Kid): boolean {
+    const b = this.body;
+    const feet = b.y + b.h;
+    const nx = b.x + b.w / 2 - kid.w / 2;
+    const h = this.crouching ? kid.crouchH : kid.h;
+    if (!world.map.rectSolid(nx, feet - h, kid.w, h, kid.small)) return true;
+    return !this.crouching && !world.map.rectSolid(nx, feet - kid.crouchH, kid.w, kid.crouchH, kid.small);
+  }
+
+  /** Swap to a particular kid with the usual freeze, flash and sound. False if they don't fit here. */
+  swapToKid(world: World, id: KidId): boolean {
+    if (!this.wear(world, KIDS[id])) return false;
+    world.squad.swapTo(id);
+    audio.play('swap');
+    world.freezeFrame(T.swapFreezeTicks, this.reducedFlash ? undefined : 'white');
+    world.particles.burst(this.centerX, this.centerY, 'white', 6, 50);
+    return true;
+  }
+
   /** Change the worn kid: keep feet planted, resize hitbox. Fails if the new body wouldn't fit. */
   wear(world: World, kid: Kid): boolean {
     const b = this.body;
@@ -142,13 +162,7 @@ export class Player implements IPlayer {
       const prev = squad.active;
       for (let i = 1; i < squad.unlocked.length; i++) {
         const next = squad.unlocked[(squad.unlocked.indexOf(prev) + i) % squad.unlocked.length];
-        if (this.wear(world, KIDS[next])) {
-          squad.swapTo(next);
-          audio.play('swap');
-          world.freezeFrame(T.swapFreezeTicks, this.reducedFlash ? undefined : 'white');
-          world.particles.burst(this.centerX, this.centerY, 'white', 6, 50);
-          return;
-        }
+        if (this.swapToKid(world, next)) return;
       }
       audio.play('tick'); // nobody else fits here
     }

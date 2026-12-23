@@ -50,7 +50,7 @@ How Squad of the Damned looks, and how to add to it without breaking the look. E
 - Draw text with `write(r, style, text, x, y, {align})`.
 - Use `paragraph()` for wrapped text. It returns the height, so paragraphs stack.
 - Use `measure()` for widths. Every face is 8px per character; big text is measured by its ink.
-- The thin face covers A–Z, 0–9 and `.,!?:'-/()+%"<>=#*♥♡▲▼►◄●○_`. The bold face falls back to thin for symbols. A test checks every story, manual, night and squad string against the style it is shown in.
+- The thin face covers A–Z, 0–9 and `.,!?:'-/()[]+%"<>=#*♥♡▲▼►◄●○_`. The bold face falls back to thin for symbols. A test checks every story, manual, night and squad string against the style it is shown in.
 
 ## 4. Layout
 

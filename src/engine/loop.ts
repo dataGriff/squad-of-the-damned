@@ -18,12 +18,19 @@ export class FixedLoop {
   running = false;
   /** Max sim time consumed per frame (seconds). */
   maxFrame = 0.25;
+  /**
+   * Sim seconds per real second (assist game speed, #78). The sim still
+   * steps at exactly 60 Hz of game time, so physics is unchanged; it just
+   * advances more slowly, and render interpolation keeps motion smooth.
+   */
+  timeScale = 1;
   ticks = 0;
 
   constructor(private hooks: LoopHooks, private step = DT) {}
 
   /** Advance by `elapsed` seconds. Returns number of sim ticks run. Pure: usable in tests. */
   advance(elapsed: number): number {
+    elapsed *= this.timeScale;
     if (elapsed > this.maxFrame) elapsed = this.maxFrame;
     this.acc += elapsed;
     let n = 0;

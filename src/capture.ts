@@ -8,8 +8,10 @@ import type { Action } from './engine/input';
 import { SaveStore } from './engine/save';
 import { seedRandom } from './engine/random';
 import { clock } from './engine/clock';
+import { captions } from './game/captions';
 import type { Game } from './game/scenes/scene';
-import { TitleScene, HubScene, OptionsScene, ManualScene, GameOverScene, WinScene, ConfirmScene } from './game/scenes/ui';
+import { TitleScene, HubScene, OptionsScene, ManualScene, GameOverScene, WinScene, ConfirmScene, AssistScene } from './game/scenes/ui';
+import { audio } from './engine/audio';
 import { NightScene } from './game/scenes/night';
 import { StoryScene } from './game/scenes/story';
 import { CHAPTERS } from './game/story';
@@ -135,6 +137,28 @@ function shotTable(c: Capturer): Record<string, () => void> {
       c.press('menu');
       c.step(60);
     },
+    assist: () => {
+      g.replace(new HubScene(g));
+      c.step(10);
+      g.push(new OptionsScene(g));
+      c.step(5);
+      g.push(new AssistScene(g));
+      c.press('down');
+      c.press('right');
+      c.step(10);
+    },
+    'swap-picker': () => {
+      night(0, 0.1);
+      c.hold('swap', 30);
+      c.press('right');
+      c.step(2);
+    },
+    'hud-assist': () => {
+      Object.assign(g.save.data.options.assist, { extraHearts: true, infiniteLives: true, captions: true });
+      night(1, 0.45);
+      audio.play('thunder');
+      c.step(10);
+    },
     'game-over': () => {
       night(0, 0.1);
       g.push(new GameOverScene(g, () => {}));
@@ -156,10 +180,20 @@ class Capturer {
     seedRandom(1);
     clock.freeze(0);
     const g = this.game;
+    this.src.clear();
     while (g.stack.length) g.pop();
     g.save = new SaveStore(null);
+    captions.clear();
     g.renderer.fader.start(0);
     g.idle = 0;
+  }
+  /** Hold `a` for `frames` ticks and keep holding it (release with `release`). */
+  hold(a: Action, frames: number): void {
+    this.src.add(a);
+    this.step(frames);
+  }
+  release(a: Action): void {
+    this.src.delete(a);
   }
   /** Hold `a` for one tick. */
   press(a: Action): void {

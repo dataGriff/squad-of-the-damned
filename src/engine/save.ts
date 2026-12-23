@@ -11,6 +11,30 @@ export interface Options {
   holdToJump: boolean;
   reducedFlash: boolean;
   touchControls: 'auto' | 'on' | 'off';
+  /** Assist mode (#78): help that never blocks progress. */
+  assist: Assist;
+}
+
+export interface Assist {
+  /** Simulation speed during nights: 1, 0.85 or 0.7. */
+  speed: number;
+  /** Two more hearts in the shared pool. */
+  extraHearts: boolean;
+  /** Never run out of lives. */
+  infiniteLives: boolean;
+  /** The finale's countdown in seconds; 0 turns it off. */
+  finaleTimer: number;
+  /** Bosses need half as many hits. */
+  halfBossHits: boolean;
+  /** Short on-screen captions for sound cues. */
+  captions: boolean;
+}
+
+export const DEFAULT_ASSIST: Assist = { speed: 1, extraHearts: false, infiniteLives: false, finaleTimer: 90, halfBossHits: false, captions: false };
+
+/** True when any assist option is away from its default. */
+export function assistActive(a: Assist): boolean {
+  return (Object.keys(DEFAULT_ASSIST) as (keyof Assist)[]).some((k) => k !== 'captions' && a[k] !== DEFAULT_ASSIST[k]);
 }
 
 export interface SaveData {
@@ -40,6 +64,7 @@ export const DEFAULT_OPTIONS: Options = {
   holdToJump: false,
   reducedFlash: false,
   touchControls: 'auto',
+  assist: { ...DEFAULT_ASSIST },
 };
 
 export function defaultSave(): SaveData {
@@ -50,7 +75,7 @@ export function defaultSave(): SaveData {
     kidsUnlocked: ['sling', 'garlic', 'big', 'little'],
     checkpoints: {},
     silver: 5,
-    options: { ...DEFAULT_OPTIONS },
+    options: { ...DEFAULT_OPTIONS, assist: { ...DEFAULT_ASSIST } },
     deaths: [],
     giantAlly: false,
     gameComplete: false,
@@ -84,7 +109,7 @@ export function migrate(raw: unknown): SaveData {
     ...base,
     ...data,
     version: SAVE_VERSION,
-    options: { ...base.options, ...(data.options ?? {}) },
+    options: { ...base.options, ...(data.options ?? {}), assist: { ...DEFAULT_ASSIST, ...(data.options?.assist ?? {}) } },
     nightsCleared: [...new Set(data.nightsCleared ?? [])],
     pages: [...new Set(data.pages ?? [])],
     storySeen: [...new Set(data.storySeen ?? [])],

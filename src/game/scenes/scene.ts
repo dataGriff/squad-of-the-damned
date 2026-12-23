@@ -4,10 +4,13 @@ import type { InputState, KeyboardSource, TouchSource, Bindings } from '../../en
 import type { SaveStore } from '../../engine/save';
 import { audio } from '../../engine/audio';
 import type { PromptContext } from '../ui/prompt';
+import { captions } from '../captions';
 
 export interface Scene {
   /** Transparent scenes let the scene beneath draw first (pause menus). */
   overlay?: boolean;
+  /** Gameplay that the assist game-speed option slows down (#78). */
+  slowable?: boolean;
   enter?(): void;
   exit?(): void;
   update(dt: number): void;
@@ -31,6 +34,15 @@ export class Game {
   get prompts(): PromptContext {
     return { device: this.input.device, bindings: this.bindings };
   }
+  /**
+   * How fast game time runs (#78): the assist speed while the lowest drawn
+   * scene is a night, full speed for menus, story and the treehouse.
+   */
+  get timeScale(): number {
+    let i = this.stack.length - 1;
+    while (i > 0 && this.stack[i].overlay) i--;
+    return this.stack[i]?.slowable ? this.save.data.options.assist.speed : 1;
+  }
   get scene(): Scene | undefined {
     return this.stack[this.stack.length - 1];
   }
@@ -48,6 +60,7 @@ export class Game {
     this.push(s);
   }
   update(dt: number): void {
+    captions.update(dt);
     this.input.tick();
     if (this.input.hadActivity) this.idle = 0;
     else this.idle += dt;
@@ -58,6 +71,7 @@ export class Game {
     let i = this.stack.length - 1;
     while (i > 0 && this.stack[i].overlay) i--;
     for (; i < this.stack.length; i++) this.stack[i].draw(this.renderer, alpha);
+    if (this.save.data.options.assist.captions) captions.draw(this.renderer);
   }
   applyOptions(): void {
     const o = this.save.data.options;

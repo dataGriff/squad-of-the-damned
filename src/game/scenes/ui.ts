@@ -4,6 +4,7 @@ import { SCREEN_H, SCREEN_W } from '../../engine/constants';
 import { ACTIONS, rebindKey, type Action } from '../../engine/input';
 import { audio } from '../../engine/audio';
 import { Game, type Scene } from './scene';
+import type { Assist } from '../../engine/save';
 import { SONGS } from '../music';
 import { MANUAL_PAGES, pagesFound } from '../manual';
 import { KIDS, KID_ORDER, type KidId } from '../squad';
@@ -252,7 +253,7 @@ export class HubScene implements Scene {
 export class OptionsScene implements Scene {
   overlay = true;
   private menu: Menu;
-  private static ITEMS = ['MUSIC', 'SOUND', 'CRT FILTER', 'HOLD TO JUMP', 'REDUCED FLASH', 'TOUCH PAD', 'REMAP KEYS', 'ERASE SAVE', 'BACK'];
+  private static ITEMS = ['MUSIC', 'SOUND', 'CRT FILTER', 'HOLD TO JUMP', 'REDUCED FLASH', 'TOUCH PAD', 'ASSIST', 'REMAP KEYS', 'ERASE SAVE', 'BACK'];
   constructor(private game: Game) {
     this.menu = new Menu(OptionsScene.ITEMS, (i) => this.act(OptionsScene.ITEMS[i], 0, true), () => game.pop());
     this.menu.onAdjust = (i, dx) => this.act(OptionsScene.ITEMS[i], dx, false);
@@ -285,6 +286,9 @@ export class OptionsScene implements Scene {
         if (toggle) o.touchControls = modes[(modes.indexOf(o.touchControls) + (dx || 1) + 3) % 3];
         break;
       }
+      case 'ASSIST':
+        if (go) this.game.push(new AssistScene(this.game));
+        break;
       case 'REMAP KEYS':
         if (go) this.game.push(new RemapScene(this.game));
         break;
@@ -324,6 +328,49 @@ export class OptionsScene implements Scene {
     prompt(r, this.game.prompts, 'right', 'CHANGE', inner.x + 14, inner.y + inner.h - 8);
   }
 }
+/**
+ * Assist (#78): help that never blocks progress. Each row steps through its
+ * values with left/right or the confirm button.
+ */
+export class AssistScene implements Scene {
+  overlay = true;
+  private menu: Menu;
+  private static ROWS: { label: string; key: keyof Assist; values: Assist[keyof Assist][]; show: (v: Assist[keyof Assist]) => string }[] = [
+    { label: 'GAME SPEED', key: 'speed', values: [1, 0.85, 0.7], show: (v) => `${Math.round((v as number) * 100)}%` },
+    { label: 'EXTRA HEARTS', key: 'extraHearts', values: [false, true], show: (v) => (v ? '+2' : 'OFF') },
+    { label: 'INFINITE LIVES', key: 'infiniteLives', values: [false, true], show: onOff },
+    { label: 'FINALE TIMER', key: 'finaleTimer', values: [90, 150, 0], show: (v) => (v ? `${v}S` : 'OFF') },
+    { label: 'BOSS HITS', key: 'halfBossHits', values: [false, true], show: (v) => (v ? 'HALF' : 'NORMAL') },
+    { label: 'SOUND CAPTIONS', key: 'captions', values: [false, true], show: onOff },
+  ];
+  constructor(private game: Game) {
+    const rows = AssistScene.ROWS;
+    this.menu = new Menu([...rows.map((r) => r.label), 'BACK'], (i) => (i < rows.length ? this.step(i, 1) : game.pop()), () => game.pop());
+    this.menu.onAdjust = (i, dx) => i < rows.length && this.step(i, dx);
+  }
+  private step(i: number, dx: number): void {
+    const row = AssistScene.ROWS[i];
+    const a = this.game.save.data.options.assist;
+    const at = row.values.indexOf(a[row.key]);
+    (a as unknown as Record<string, unknown>)[row.key] = row.values[(at + dx + row.values.length) % row.values.length];
+    this.game.save.save();
+    audio.play('menu');
+  }
+  update(): void {
+    this.menu.update(this.game.input);
+  }
+  draw(r: Renderer): void {
+    const a = this.game.save.data.options.assist;
+    AssistScene.ROWS.forEach((row, i) => (this.menu.items[i].value = row.show(a[row.key])));
+    const inner = dialogFrame(r, 'ASSIST');
+    this.menu.draw(r, inner.x, inner.y, { rowHeight: 14, valueX: 144, dim: 'textSoft' });
+    paragraph(r, 'hint', 'HELP THAT NEVER LOCKS YOU OUT OF ANYTHING. HOLD SWAP TO PICK A KID.', inner.x, inner.y + inner.h - 34, inner.w);
+  }
+}
+function onOff(v: unknown): string {
+  return v ? 'ON' : 'OFF';
+}
+
 function bar(v: number): string {
   const n = Math.round(v * 10);
   return '●'.repeat(n) + '○'.repeat(10 - n);

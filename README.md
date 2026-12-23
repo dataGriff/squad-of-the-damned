@@ -27,7 +27,7 @@ npm run dev        # http://localhost:5173
 | Charged shot | hold ability (Casey) | | |
 | Drop through platform | Down + jump | | |
 
-Keys are remappable in Options. Dev keys: **F3** death heatmap, **F9** start/stop GIF recording.
+**Hold swap** to pick a kid instead of cycling. **Options → Assist** has game speed (100/85/70%), two extra hearts, infinite lives, a longer or no finale timer, half boss hits and on-screen captions for sound cues; none of it locks anything away. Keys are remappable in Options. Dev keys: **F3** death heatmap, **F9** start/stop GIF recording.
 
 ## The squad
 
