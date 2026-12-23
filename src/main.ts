@@ -75,6 +75,11 @@ const loop = new FixedLoop({
     if (gif.recording && frameCount++ % 2 === 0) gif.addFrame(renderer.ctx.getImageData(0, 0, SCREEN_W, SCREEN_H).data);
   },
 });
+// installable, offline-capable web app (#83); not in dev or capture mode
+if (import.meta.env.PROD && !capture && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker not registered', e)));
+}
+
 if (capture) import('./capture').then((m) => ((window as unknown as { __capture: unknown }).__capture = m.installCapture(game)));
 else loop.start();
 

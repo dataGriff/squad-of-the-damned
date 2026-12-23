@@ -30,7 +30,8 @@ const dataUrl = (file: string) => 'data:image/png;base64,' + readFileSync(file).
 const server = await preview({ preview: { port: 4173, strictPort: false }, logLevel: 'warn' });
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error('vite preview did not report a URL');
-const browser = await chromium.launch();
+// CHROMIUM_PATH runs against an installed Chromium when Playwright's own build is missing
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: 512, height: 480 } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -42,7 +43,7 @@ await page.waitForFunction(() => 'shots' in ((window as unknown as { __capture?:
 type Api = { shots: string[]; shoot(n: string): { png: string; problems: string[] } };
 const all = await page.evaluate(() => (window as unknown as { __capture: Api }).__capture.shots);
 const shots = only.length ? all.filter((s) => only.includes(s)) : all;
-const unknown = only.filter((s) => !all.includes(s) && s !== 'styleguide');
+const unknown = only.filter((s) => !all.includes(s) && s !== 'styleguide' && s !== 'pwa');
 if (unknown.length) throw new Error(`Unknown shots: ${unknown.join(', ')}`);
 
 mkdirSync(GOLDEN, { recursive: true });
@@ -128,6 +129,50 @@ if (!only.length || only.includes('styleguide')) {
   }
 }
 
+// installable and offline (#83): the service worker activates, the manifest has
+// what browsers need to offer an install, and the game reloads with no network
+if (!only.length || only.includes('pwa')) {
+  const context = await browser.newContext({ viewport: { width: 512, height: 480 } });
+  const app = await context.newPage();
+  app.on('pageerror', (e) => errors.push(`pwa: ${e.message}`));
+  await app.goto(url);
+  const problems: string[] = [];
+  const active = await app.evaluate(async () => {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 10000))]);
+    return !!reg;
+  });
+  if (!active) problems.push('service worker did not activate');
+  const manifest = await app.evaluate(async () => {
+    const link = document.querySelector('link[rel=manifest]') as HTMLLinkElement | null;
+    return link ? (await fetch(link.href)).json() : null;
+  });
+  if (!manifest) problems.push('no manifest link');
+  else {
+    for (const k of ['name', 'short_name', 'start_url', 'display']) if (!manifest[k]) problems.push(`manifest has no ${k}`);
+    const sizes = (manifest.icons ?? []).map((i: { sizes: string }) => i.sizes);
+    for (const want of ['192x192', '512x512']) if (!sizes.includes(want)) problems.push(`manifest has no ${want} icon`);
+  }
+  if (active) {
+    // let the worker take control and cache the page and its assets, then go offline
+    await app.reload();
+    await app.waitForTimeout(500);
+    await context.setOffline(true);
+    try {
+      await app.reload();
+      const ok = await app.waitForFunction(() => !!(window as unknown as { __game?: unknown }).__game, null, { timeout: 5000 }).then(() => true, () => false);
+      if (!ok) problems.push('game did not start offline');
+    } catch (e) {
+      problems.push(`offline reload failed: ${(e as Error).message}`);
+    }
+    await context.setOffline(false);
+  }
+  await context.close();
+  if (problems.length) {
+    failed++;
+    console.log(`  FAILED   pwa: ${problems.join('; ')}`);
+  } else console.log('  ok       pwa (installable, works offline)');
+}
+
 await browser.close();
 await new Promise<void>((res) => server.httpServer.close(() => res()));
 if (errors.length) {
@@ -138,4 +183,4 @@ if (failed) {
   console.error(`Visual check FAILED: ${failed} of ${shots.length} shots`);
   process.exit(1);
 }
-console.log(`Visual check OK: ${shots.length} shots ${update ? 'written' : 'match their goldens'}, style guide renders.`);
+console.log(`Visual check OK: ${shots.length} shots ${update ? 'written' : 'match their goldens'}, style guide renders, the app installs and runs offline.`);

@@ -10,7 +10,8 @@ import { preview } from 'vite';
 const server = await preview({ preview: { port: 4174, strictPort: false }, logLevel: 'warn' });
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error('vite preview did not report a URL');
-const browser = await chromium.launch();
+// CHROMIUM_PATH runs against an installed Chromium when Playwright's own build is missing
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: 1140, height: 900 } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));

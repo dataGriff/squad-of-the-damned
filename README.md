@@ -7,6 +7,10 @@
 
 ## Play
 
+- **In the browser:** https://datagriff.github.io/squad-of-the-damned/ (deployed from `main`). Use your browser's *Install app* / *Add to Home Screen* to play it like an app, offline included.
+- **Desktop:** Windows, macOS and Linux builds are attached to each [release](https://github.com/dataGriff/squad-of-the-damned/releases).
+- **From source:**
+
 ```
 npm install
 npm run dev        # http://localhost:5173
@@ -98,6 +102,13 @@ Every boss has a weakness, but it only does damage once that monster's page of t
 | `npm run manual:pdf` | builds `docs/manual.pdf`, the retro manual matching the in-game bestiary |
 | `npm run build` | production web build in `dist/` |
 | `npm run tauri build` | desktop build (needs Rust and `@tauri-apps/cli`; see `src-tauri/`) |
+
+## Releasing
+
+- **Web:** every push to `main` deploys `dist/` to GitHub Pages (`.github/workflows/pages.yml`). One-time setup: *Settings → Pages → Source: GitHub Actions*.
+- **Desktop and itch.io:** push a version tag, e.g. `git tag v1.1.0 && git push origin v1.1.0`. `.github/workflows/release.yml` sets the version, builds Windows (MSI, setup .exe), macOS (DMG) and Linux (deb, rpm, AppImage) apps with Tauri, and publishes a GitHub release. The release notes list the issues closed since the previous tag, grouped by milestone (`scripts/release-notes.ts`). Pushes that touch `src-tauri/` run the same builds without releasing.
+- **itch.io:** add a `BUTLER_API_KEY` repository secret (an itch.io API key) and an `ITCH_TARGET` variable (`user/game`). The release then pushes the web build to the `html5` channel and the desktop builds to `windows`, `mac` and `linux`. Without them that step is skipped with a warning.
+- **Icons:** `npm run icons` redraws the app icons from the squad portraits (`scripts/make-icons.ts`) for the web app and Tauri.
 
 ## Layout
 

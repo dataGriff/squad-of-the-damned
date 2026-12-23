@@ -19,9 +19,11 @@
     "manual:pdf": "tsx scripts/manual-pdf.ts",
     "test:visual": "vite build && tsx test/visual/run.ts",
     "styleguide:shot": "vite build && tsx scripts/styleguide-shot.ts",
+    "icons": "tsx scripts/make-icons.ts && tauri icon src-tauri/icons/source-1024.png -o src-tauri/icons && node -e \"for (const d of ['android', 'ios']) require('fs').rmSync('src-tauri/icons/' + d, { recursive: true, force: true })\"",
     "tauri": "tauri"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.5",
     "playwright": "^1.56.1",
     "tsx": "^4.19.2",
